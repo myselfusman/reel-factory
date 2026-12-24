@@ -8,6 +8,13 @@ All notable changes to Reel Factory are documented here. The format follows
 
 ### Added
 
+- **Linux and Windows (WSL2)**: `rf/asr.py` picks the transcription backend (`transcribe.backend`: auto | mlx |
+  faster-whisper). Without MLX it uses faster-whisper with the same Whisper Large V3 model on the CPU or an NVIDIA
+  GPU, for the full transcription, the repair of skipped speech and the quality reviewer's re-transcription.
+- Chrome and Chromium are found at the usual Linux paths for covers, snapshots and checks.
+
+### Added
+
 - **English and Urdu projects** next to Persian: `rf new <video> --lang en|ur|fa`, `rf lang <slug> [code]`. One
   language module (`rf/lang.py`) now drives transcription (Whisper language, prompt, term fixes), text normalisation,
   karaoke subtitles, SRT, covers, the dashboard and QA. Per-language config in `config/lang/<code>.json`, per-language

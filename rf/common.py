@@ -77,6 +77,25 @@ def ghost(cfg=None):
     return p
 
 
+CHROME_PATHS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",           # macOS
+                "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/opt/google/chrome/chrome",  # Linux / WSL2
+                "/usr/bin/chromium", "/usr/bin/chromium-browser", "/snap/bin/chromium"]
+
+
+def system_chrome():
+    """the installed Google Chrome (or Chromium) on macOS, Linux or WSL2; RF_BROWSER overrides; None when there is none"""
+    import shutil
+    if os.environ.get("RF_BROWSER"):
+        return os.environ["RF_BROWSER"]
+    for p in CHROME_PATHS:
+        if os.path.exists(p):
+            return p
+    for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        if shutil.which(n):
+            return shutil.which(n)
+    return None
+
+
 def media_env():
     """the PATH Ghost Editor expects on this Mac (its SKILL.md): the media venv and ffmpeg-full first"""
     env = dict(os.environ)
@@ -84,8 +103,8 @@ def media_env():
     env["PATH"] = ":".join([p for p in extra if os.path.isdir(p)] + [env.get("PATH", "")])
     # HyperFrames' bundled chrome-headless-shell hangs at launch on this macOS (renderer + GPU process die, CDP
     # Network.enable times out); its own env hooks take the installed Chrome instead. RF_BROWSER overrides.
-    chrome = env.get("RF_BROWSER") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if os.path.exists(chrome):
+    chrome = env.get("RF_BROWSER") or system_chrome()
+    if chrome and os.path.exists(chrome):
         env.setdefault("HYPERFRAMES_BROWSER_PATH", chrome)
         env.setdefault("PRODUCER_HEADLESS_SHELL_PATH", chrome)
     return env

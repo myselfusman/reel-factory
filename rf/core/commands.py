@@ -416,8 +416,8 @@ def _retranscribe(P, rid, media, d):
     import difflib
     wav = os.path.join(d, "audio16k.wav")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", media, "-ac", "1", "-ar", "16000", wav], check=True)
-    import mlx_whisper
-    r = mlx_whisper.transcribe(wav, path_or_hf_repo=P.cfg["transcribe"]["model"], language=P.cfg["transcribe"]["language"], word_timestamps=False)
+    from .. import asr
+    r = asr.transcribe(wav, P.cfg, P.cfg["transcribe"]["language"], word_timestamps=False)
     heard = r.get("text", "").split()
     from .. import lang as tx  # the project language (rf/lang.py)
     words = load_json(P.reel_dir(rid, "out", "subtitles.words.json"), {}).get("words", [])
