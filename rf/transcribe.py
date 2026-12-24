@@ -1,4 +1,5 @@
-"""Stage 2: transcribe the WHOLE source once with MLX Whisper Large V3 (in the project language: English, Urdu or
+"""Stage 2: transcribe the WHOLE source once with Whisper Large V3 (rf/asr.py: MLX on Apple silicon, faster-whisper on
+Linux / Windows; in the project language: English, Urdu or
 Persian; word timestamps), cached by the audio, the model and the prompt; then the timed tokens (the language's
 character forms, Persian ZWNJ, channel term fixes; rf/lang.py), the sentences, the
 digest Opus reads, and a full-length SRT.
@@ -14,9 +15,10 @@ import re
 import sys
 import time
 
+from . import asr
 from . import lang as L
 from . import persian as fa
-from .common import PY, ROOT, Project, file_sig, fmt_t, ghost, load_json, save_json, sig
+from .common import ROOT, Project, file_sig, fmt_t, ghost, load_json, save_json, sig
 
 ANTI_MERGE_FALLBACK = dict(condition_on_previous_text=False, temperature=(0.0, 0.2, 0.4), no_speech_threshold=0.6,
                            compression_ratio_threshold=2.2, hallucination_silence_threshold=1.0)
@@ -65,7 +67,10 @@ def run_whisper(P: Project, force=False, import_from=None):
     if not os.path.exists(audio):
         raise SystemExit("no cache/audio16k.wav: run `rf ingest` first")
     pr = prompt(cfg)
-    key = sig("whisper", P.meta["source_sig"], t["model"], t["language"], pr)
+    b = asr.backend(cfg)
+    model = asr.model_name(cfg, b)
+    key = sig("whisper", P.meta["source_sig"], t["model"], t["language"], pr) if b == "mlx" else \
+        sig("whisper", P.meta["source_sig"], b, model, t["language"], pr)
     dst = P.path("transcript/whisper.json")
     if os.path.exists(dst) and not force:
         have = load_json(dst).get("meta", {})
@@ -81,24 +86,14 @@ def run_whisper(P: Project, force=False, import_from=None):
             raise SystemExit(f"{import_from} stops at {raw['segments'][-1]['end']:.0f} s of {P.meta['probe']['duration']:.0f} s: "
                              "not a transcript of the whole source (--force to import anyway)")
         raw["meta"] = {**m, "imported_from": os.path.abspath(import_from), "imported": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                       "model": m.get("model", "unknown"), "cache_key": key if m.get("model") == t["model"] else None}
+                       "model": m.get("model", "unknown"), "cache_key": key if m.get("model") == model else None}
         save_json(dst, raw)
         print(f"transcript: imported {import_from} ({m.get('model')})")
         return raw
-    try:
-        import mlx_whisper
-    except ImportError:
-        raise SystemExit(f"mlx_whisper is not in {PY}: run `uv pip install mlx-whisper` in {ROOT}/.venv")
-    try:
-        import mlx.core as mx
-        mx.random.seed(0)
-    except Exception:
-        pass
-    print(f"transcribing {P.meta['probe']['duration'] / 60:.1f} min with {t['model']} ({t['language']}) - one pass, cached afterwards")
+    print(f"transcribing {P.meta['probe']['duration'] / 60:.1f} min with {b} {model} ({t['language']}) - one pass, cached afterwards")
     t0 = time.time()
-    res = mlx_whisper.transcribe(audio, path_or_hf_repo=t["model"], language=t["language"], word_timestamps=True,
-                                 initial_prompt=pr, verbose=False, **anti_merge(cfg))
-    res["meta"] = {"cache_key": key, "model": t["model"], "language": t["language"], "initial_prompt": pr,
+    res = asr.transcribe(audio, cfg, t["language"], initial_prompt=pr, word_timestamps=True, **anti_merge(cfg))
+    res["meta"] = {"cache_key": key, "model": model, "backend": b, "language": t["language"], "initial_prompt": pr,
                    "elapsed_sec": round(time.time() - t0, 1), "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
     save_json(dst, res)
     print(f"transcript: {len(res.get('segments', []))} segments in {time.time() - t0:.0f} s -> {dst}")
@@ -140,16 +135,14 @@ def repair(P: Project, toks, cfg, force=False):
     dst = P.path("transcript/repairs.json")
     mask, audio = speech_mask(P.path("cache/audio16k.wav"))
     gaps = find_gaps(toks, mask)
-    key = sig("repair", [(a, b) for a, b, _ in gaps], cfg["transcribe"]["model"])
+    key = sig("repair", [(a, b) for a, b, _ in gaps], asr.model_name(cfg))
     have = load_json(dst, {})
     if not force and have.get("key") == key:
         rep = have["spans"]
     else:
         rep = []
         if gaps:
-            try:
-                import mlx_whisper
-            except ImportError:
+            if asr.backend(cfg) == "mlx" and not asr.has_mlx():
                 print(f"  {len(gaps)} untranscribed speech span(s) found but mlx_whisper is missing: not repaired")
                 return toks, []
             t = cfg["transcribe"]
@@ -157,9 +150,9 @@ def repair(P: Project, toks, cfg, force=False):
             for a, b, k in gaps:
                 x0, x1 = max(0.0, a - 0.3), b + 0.3
                 ctx = " ".join(w["w"] for w in toks[max(0, k - 30):k + 1])
-                r = mlx_whisper.transcribe(audio[int(x0 * 16000):int(x1 * 16000)], path_or_hf_repo=t["model"], language=t["language"],
-                                           word_timestamps=True, initial_prompt=ctx, condition_on_previous_text=False,
-                                           temperature=(0.0, 0.2, 0.4), no_speech_threshold=0.6, compression_ratio_threshold=2.2)
+                r = asr.transcribe(audio[int(x0 * 16000):int(x1 * 16000)], cfg, t["language"], initial_prompt=ctx,
+                                   word_timestamps=True, condition_on_previous_text=False, temperature=(0.0, 0.2, 0.4),
+                                   no_speech_threshold=0.6, compression_ratio_threshold=2.2)
                 words = [{"w": w["word"].strip(), "s": round(x0 + w["start"], 3), "e": round(x0 + w["end"], 3),
                           "p": round(float(w.get("probability", 1.0)), 3), "seg": toks[k]["seg"], "repaired": True}
                          for sg in r.get("segments", []) for w in sg.get("words", []) if w["word"].strip()]

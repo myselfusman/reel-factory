@@ -13,7 +13,7 @@ visuals, renders it and checks the result. You approve every step that matters. 
 files.
 
 It runs inside [Claude Code](https://claude.com/claude-code) or [OpenAI Codex](https://developers.openai.com/codex), on
-your own Mac.
+your own computer: a Mac, Linux, or Windows through WSL2 (see [Linux and Windows](#linux-and-windows)).
 
 > **Who is this for?** Creators and editors who speak English, Urdu or Persian and are comfortable with a terminal and
 > an AI coding agent. Each project has one language: English (left to right), Urdu (right to left, in Urdu script
@@ -78,8 +78,9 @@ re-renders the video. Work can be interrupted and resumed, even in the other run
 
 ## Requirements
 
-- **A Mac with Apple silicon**, with enough free disk for your source video and its renders. Transcription uses
-  MLX Whisper. Linux, Windows and Intel Macs are untested.
+- **A computer with enough free disk** for your source video and its renders: a Mac with Apple silicon (transcription
+  with MLX Whisper), or Linux / Windows with WSL2 / an Intel Mac (transcription with faster-whisper, the same Whisper
+  Large V3 model on the CPU or an NVIDIA GPU). The Mac is the tested path; see [Linux and Windows](#linux-and-windows).
 - **Claude Code** (tested) **or Codex** (supported, but see [Status](#status)). Whichever you use needs its own
   subscription or plan. Reel Factory needs no API keys of its own.
 - **Ghost Editor** and its toolchain: FFmpeg (with libass and libvpx), Node ≥ 18, Python and Chrome. Its
@@ -96,7 +97,9 @@ git clone https://github.com/kurbaitaev/ghost-editor ~/.claude/skills/ghost-edit
 git clone https://github.com/myselfusman/reel-factory ~/reel-factory
 cd ~/reel-factory
 uv venv --python 3.12 .venv
-uv pip install --python .venv mlx-whisper numpy opencv-python-headless playwright pytest pillow
+uv pip install --python .venv mlx-whisper numpy opencv-python-headless playwright pytest pillow   # Mac (Apple silicon)
+# Linux / WSL2 / Intel Mac: faster-whisper in place of mlx-whisper
+# uv pip install --python .venv faster-whisper numpy opencv-python-headless playwright pytest pillow
 
 # 3. One small Ghost Editor patch (keeps the source frame rate)
 git -C ~/.claude/skills/ghost-editor apply "$PWD/upstream/ghost-editor-fps.patch"
@@ -114,6 +117,29 @@ bin/rf adapters check
 If Ghost Editor lives somewhere else, set `ghost_editor` in `config/local.json` or the `GHOST_EDITOR` environment
 variable. Runtime-specific setup is in [docs/claude-setup.md](docs/claude-setup.md) and
 [docs/codex-setup.md](docs/codex-setup.md).
+
+## Linux and Windows
+
+Reel Factory itself is plain Python and runs anywhere. Two parts depended on the Mac:
+
+- **Transcription.** `transcribe.backend` in `config/defaults.json` is `auto`: MLX Whisper when `mlx-whisper` is
+  installed (Apple silicon), otherwise [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with the same
+  Whisper Large V3 model (`transcribe.faster_model`), int8 on the CPU or float16 on an NVIDIA GPU
+  (`transcribe.device`, `transcribe.compute_type`). The model (about 3 GB) downloads from Hugging Face on first use.
+  On a CPU an hour of video takes much longer than on an Apple silicon Mac (roughly an hour or more, depending on the
+  processor); it runs once and is cached.
+- **Rendering (Ghost Editor).** Ghost Editor is built on a Mac, has a community Windows port, and calls Linux
+  untested. Its parts all exist on Linux: FFmpeg (with libass and libvpx), Node 18+, Python and Chrome or Chromium.
+  Its `doctor.sh` runs on Linux and HyperFrames installs there; the Ghost-dependent tests of this repository pass on
+  Linux. A full render on Linux has not been tried yet, so treat it as the first thing to test.
+
+**Linux (Ubuntu):** `sudo apt install ffmpeg nodejs npm python3 tesseract-ocr` and Google Chrome or Chromium, then the
+installation steps above with faster-whisper. Reel Factory finds Chrome at the usual Linux paths (`RF_BROWSER`
+overrides).
+
+**Windows:** use **WSL2** (Ubuntu inside Windows: `wsl --install`), then follow the Linux steps inside it. Reel
+Factory's shell entry point (`bin/rf`) and Ghost Editor's scripts need bash, and the project locks use POSIX file
+locks, so plain Windows (PowerShell) is not supported.
 
 ## Quick start
 

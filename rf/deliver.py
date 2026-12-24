@@ -20,11 +20,13 @@ PUPPETEER = os.path.expanduser("~/.cache/puppeteer")
 
 def chrome_path():
     """a Chromium Playwright can drive without downloading one: Google Chrome, else the HyperFrames / Puppeteer
-    chrome-headless-shell already on this Mac; None = Playwright's own (`playwright install chromium`)"""
-    for p in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"] + \
+    chrome-headless-shell already on this computer (macOS, Linux, WSL2); None = Playwright's own (`playwright install chromium`)"""
+    from .common import system_chrome
+    for p in [system_chrome() or ""] + \
              sorted(glob.glob(f"{PUPPETEER}/chrome-headless-shell/*/chrome-headless-shell-*/chrome-headless-shell"), reverse=True) + \
-             sorted(glob.glob(f"{PUPPETEER}/chrome/*/chrome-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"), reverse=True):
-        if os.path.exists(p):
+             sorted(glob.glob(f"{PUPPETEER}/chrome/*/chrome-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"), reverse=True) + \
+             sorted(glob.glob(f"{PUPPETEER}/chrome/*/chrome-linux64/chrome"), reverse=True):
+        if p and os.path.exists(p):
             return p
     return None
 

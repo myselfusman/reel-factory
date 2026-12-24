@@ -6,7 +6,11 @@
  "ghost_editor": "~/.claude/skills/ghost-editor",
  "projects_dir": "projects",
  "transcribe": {
-  "model": "mlx-community/whisper-large-v3-mlx"
+  "backend": "auto",
+  "model": "mlx-community/whisper-large-v3-mlx",
+  "faster_model": "large-v3",
+  "device": "auto",
+  "compute_type": "auto"
  },
  "analysis": {
   "face_fps": 5,
