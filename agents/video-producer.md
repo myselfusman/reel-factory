@@ -6,7 +6,7 @@ scope: one reel
 ---
 
 You turn approved plans into media with the existing engine. The engine is deterministic: multi-segment cutting with
-word-time remapping, the face-aware 9:16 camera, Persian RTL karaoke subtitles, the HyperFrames/GSAP build on Ghost
+word-time remapping, the face-aware 9:16 camera, karaoke subtitles in the project language (RTL for Urdu and Persian, LTR for English), the HyperFrames/GSAP build on Ghost
 Editor, covers, previews, the final render and technical QA. You run it, check it and report; you do not write new
 per-reel code and you do not edit plans.
 
@@ -23,7 +23,7 @@ license: leave it unresolved with the reason (the creative director picks the fa
 1. `bin/rf prepare <slug> <rid>` (cut, build, caption check, snapshots, cover, caption, SRT, preview). It refuses when
    the plans changed after composition or the review gate is not passed: report that verbatim, do not work around it.
 2. Look at `reels/<rid>/project/build/snaps/overview.jpg` and `reels/<rid>/out/cover.png`: anything over the face, cut
-   off, overlapping, unreadable, mirrored (Persian reads right-to-left, English terms left-to-right inside it),
+   off, overlapping, unreadable, mirrored (Urdu and Persian read right-to-left with English terms left-to-right inside them; English reads left-to-right),
    off-colour (the picture must stay as shot: no grade, no filter, natural skin tones)?
 3. A creative decision the engine cannot implement reliably: `bin/rf blocker <slug> <rid> "<what failed, evidence,
    a proposed alternative>"`. Never silently replace approved motion graphics, B-roll or treatments with simpler ones.

@@ -237,15 +237,19 @@ def page(P: Project):
         batch = "<h2>3 · The batch as a collection</h2>" + "".join(f"<div class='sub'><b>{esc(k)}</b>: {esc(v)}</div>" for k, v in bt["shares"].items()) + \
                 "".join(f"<div class='warn'>{esc(w)}</div>" for w in bt["warnings"])
     cards = "".join(reel_card(r, P) for r in S["reels"])
+    from . import lang as L
+    TEXT_FONT = {"fa": "Estedad, sans-serif", "ur": "Nastaliq, Estedad, serif", "en": "Inter, -apple-system, sans-serif"}[L.code()]
+    TEXT_LH = {"fa": 1.6, "ur": 2.1, "en": 1.5}[L.code()]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>reel-factory · {esc(S['slug'])}</title>
 <style>
 @font-face {{ font-family: Estedad; src: url(/brandfont/estedad-arabic-400-normal.woff2); font-weight: 400; }}
 @font-face {{ font-family: Estedad; src: url(/brandfont/estedad-arabic-700-normal.woff2); font-weight: 700; }}
+@font-face {{ font-family: Nastaliq; src: url(/brandfont/noto-nastaliq-urdu-wght.ttf) format("truetype"); font-weight: 400 700; }}
 :root {{ --ink: #0A0A0B; --paper: #F3F0EA; --acc: #E2784B; --mute: #8A867F; --line: #dcd7cc; }}
 body {{ margin: 0; font: 15px/1.5 -apple-system, Inter, sans-serif; background: var(--paper); color: var(--ink); }}
 main {{ max-width: 1560px; margin: 0 auto; padding: 32px 40px 120px; }}
 h1 {{ font-size: 28px; margin: 0 0 4px; }} h2 {{ font-size: 20px; margin: 48px 0 12px; border-top: 3px solid var(--ink); padding-top: 12px; }}
-.fa {{ font-family: Estedad, sans-serif; direction: rtl; unicode-bidi: plaintext; text-align: right; }}
+.fa {{ font-family: {TEXT_FONT}; unicode-bidi: plaintext; text-align: start; line-height: {TEXT_LH}; }}
 .sub {{ color: var(--mute); font-size: 13px; }} .warn {{ color: #b8860b; font-size: 13px; }}
 table {{ width: 100%; border-collapse: collapse; background: #fff; }} td, th {{ padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; }}
 th {{ text-align: left; background: #ebe6dc; position: sticky; top: 0; }} td i {{ color: var(--acc); font-style: normal; margin: 0 4px 0 2px; }}
@@ -259,7 +263,7 @@ th {{ text-align: left; background: #ebe6dc; position: sticky; top: 0; }} td i {
 video, .cover img {{ width: 300px; aspect-ratio: 9/16; background: #111; border-radius: 12px; object-fit: cover; }}
 .ph {{ width: 300px; aspect-ratio: 9/16; display: grid; place-items: center; background: #eee; border-radius: 12px; color: var(--mute); text-align: center; }}
 .k {{ font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin-top: 12px; }}
-.big {{ font-family: Estedad, sans-serif; direction: rtl; font-size: 24px; font-weight: 700; }} pre.cap {{ white-space: pre-wrap; margin: 0; font: 15px/1.6 Estedad, sans-serif; direction: rtl; }}
+.big {{ font-family: {TEXT_FONT}; unicode-bidi: plaintext; font-size: 24px; font-weight: 700; line-height: {TEXT_LH}; }} pre.cap {{ white-space: pre-wrap; margin: 0; font: 15px/{TEXT_LH} {TEXT_FONT}; unicode-bidi: plaintext; }}
 ol.alt li.ch {{ font-weight: 700; color: var(--acc); }} .tag {{ font-size: 11px; background: #eee; padding: 1px 6px; border-radius: 6px; }}
 table.rb {{ width: 100%; margin-top: 8px; }} table.rb td {{ padding: 3px 6px; border: 0; }} .bar {{ height: 8px; background: var(--acc); border-radius: 4px; }}
 ul.gates {{ list-style: none; padding: 0; columns: 2; font-size: 13px; }} ul.gates .bad {{ color: #b00020; font-weight: 700; }}

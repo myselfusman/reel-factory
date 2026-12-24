@@ -1,0 +1,43 @@
+{
+ "_about": "Persian (fa): right to left, Estedad. Merged over defaults.json when a project's language is fa.",
+ "transcribe": {
+  "language": "fa",
+  "initial_prompt": "این یک ویدیوی فارسی درباره‌ی مهندسی نرم‌افزار، هوش مصنوعی و تکنولوژی است. اصطلاحات انگلیسی به همان شکل انگلیسی نوشته می‌شوند، مثل software engineering، AI، LLM، API، backend، frontend، deploy، prompt، agent، model.",
+  "terms": "config/terms-fa-en.tsv",
+  "glossary": "config/glossary.txt"
+ },
+ "narrative": {
+  "weak_title_openers": [
+   "آینده",
+   "تأثیر",
+   "مهارت‌های",
+   "مشکلات",
+   "یادگیری",
+   "تجربه",
+   "بررسی",
+   "معرفی",
+   "آموزش",
+   "نکات",
+   "درباره",
+   "نقش",
+   "اهمیت"
+  ],
+  "generic_cta": [
+   "لایک",
+   "فالو",
+   "سیو کن",
+   "کامنت بذار",
+   "کامنت کنید",
+   "شیر کن",
+   "لینک در بیو",
+   "follow",
+   "like"
+  ],
+  "title_max_chars": 34
+ },
+ "quality": {
+  "gates": {
+   "typography_ok": "No broken Persian typography"
+  }
+ }
+}

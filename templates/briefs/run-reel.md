@@ -19,7 +19,7 @@ Step `prepare`:
    verbatim (the review is Opus's job, not yours).
 2. `$RF/bin/rf prepare <slug> <rid>`
 3. Open `projects/<slug>/reels/<rid>/project/build/snaps/overview.jpg` and `projects/<slug>/reels/<rid>/out/cover.png`
-   and describe what you see: is anything over the face, cut off, overlapping, unreadable, mirrored (Persian must read
+   and describe what you see: is anything over the face, cut off, overlapping, unreadable, mirrored (Urdu and Persian must read
    right-to-left; English terms left-to-right inside it), or off-colour? Report the caption check line
    (`caption check PASS/FAIL ... words, N word time(s) estimated`) and any FAIL lines verbatim.
 

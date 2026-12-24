@@ -1,7 +1,11 @@
 # Reel Factory
 
-**Turn one long Persian talking-head video into up to ten finished, ready-to-post Instagram Reels, made by a team of
-AI agents you supervise.**
+**Turn one long talking-head video in English, Urdu or Persian into up to ten finished, ready-to-post Instagram Reels,
+made by a team of AI agents you supervise. No video yet? It brainstorms reel ideas and writes full scripts to film.**
+
+> This is a fork of [ashkanRmk/reel-factory](https://github.com/ashkanRmk/reel-factory) (MIT, by Ashkan Rahmani),
+> adapted for English and Urdu reels and a no-video brainstorm mode. See [Languages](#languages) and
+> [Brainstorm mode](#no-video-yet-brainstorm-mode).
 
 You give it a 30–60 minute landscape recording, such as a talk, a podcast or a lesson. Reel Factory reads the whole
 transcript and finds the strongest stories. It composes each reel from several moments of the video, designs its
@@ -11,9 +15,10 @@ files.
 It runs inside [Claude Code](https://claude.com/claude-code) or [OpenAI Codex](https://developers.openai.com/codex), on
 your own Mac.
 
-> **Who is this for?** Persian-speaking creators and editors comfortable with a terminal and an AI coding agent. The
-> typography, subtitles and copywriting are built for Persian (right-to-left, mixed with English terms). Other
-> languages are not supported yet.
+> **Who is this for?** Creators and editors who speak English, Urdu or Persian and are comfortable with a terminal and
+> an AI coding agent. Each project has one language: English (left to right), Urdu (right to left, in Urdu script
+> with the Nastaliq font, never Hindi / Devanagari) or Persian (right to left). English terms stay in Latin script
+> inside Urdu and Persian lines.
 
 ---
 
@@ -25,7 +30,7 @@ For every approved reel, in `projects/<name>/deliverables/<reel>/`:
 |---|---|
 | `reel.mp4` | 1080×1920 H.264, source frame rate, loudness normalised to −14 LUFS |
 | `cover.png` | 1080×1920 faceless cover with a visual idea (10 templates, 41 icons) |
-| `title.txt`, `caption.txt` | a curiosity-driven, truthful Persian title and a short natural caption with hashtags |
+| `title.txt`, `caption.txt` | a curiosity-driven, truthful title and a short natural caption with hashtags, in the video's language |
 | `subtitles.srt`, `subtitles.words.json` | the subtitles and their word-level timings |
 | `analysis.json` | the source segments used, story, hooks, title options, style, beat plan, review scores, QA |
 
@@ -33,7 +38,8 @@ Each reel has:
 
 - **A composed story.** Several moments of the video in a deliberate order, not just one clip.
 - **An engineered hook** in the first seconds.
-- **Word-by-word karaoke subtitles** in correct right-to-left order, with English words kept in place.
+- **Word-by-word karaoke subtitles** in the video's reading direction (left to right for English, right to left for
+  Urdu and Persian), with English words kept in place.
 - **Motion graphics driven by the content**: cards, lists, numbers and diagrams.
 - **A face-aware 9:16 camera.** The picture itself stays as shot: no fake grading and no generated faces.
 
@@ -87,7 +93,7 @@ re-renders the video. Work can be interrupted and resumed, even in the other run
 git clone https://github.com/kurbaitaev/ghost-editor ~/.claude/skills/ghost-editor
 
 # 2. Reel Factory
-git clone https://github.com/ashkanRmk/reel-factory ~/reel-factory
+git clone https://github.com/myselfusman/reel-factory ~/reel-factory
 cd ~/reel-factory
 uv venv --python 3.12 .venv
 uv pip install --python .venv mlx-whisper numpy opencv-python-headless playwright pytest pillow
@@ -113,7 +119,9 @@ variable. Runtime-specific setup is in [docs/claude-setup.md](docs/claude-setup.
 
 Open Claude Code (or Codex) **in the Reel Factory folder**, so it loads the six project agents, and say:
 
-> Make reels from ~/Movies/my-talk.mp4
+> Make English reels from ~/Movies/my-talk.mp4
+
+(or "Make Urdu reels from ..."). The orchestrator asks the language if you do not say it.
 
 The orchestrator starts a project and works through it:
 
@@ -146,11 +154,44 @@ The full list is in [docs/daily-usage.md](docs/daily-usage.md).
 The agents drive `bin/rf`. You can run it yourself too: `bin/rf --help` lists every command.
 
 ```bash
-bin/rf new ~/Movies/my-talk.mp4 --slug talk   # start a project
+bin/rf new ~/Movies/my-talk.mp4 --slug talk --lang en   # start a project (en | ur | fa)
 bin/rf next talk                              # what should happen next, and who does it
 bin/rf status talk                            # every reel's stage
 bin/rf dashboard talk                         # review in the browser
 ```
+
+## Languages
+
+| | English (`en`) | Urdu (`ur`) | Persian (`fa`) |
+|---|---|---|---|
+| reading direction | left to right (the pages are mirrored) | right to left | right to left |
+| font | Inter | Noto Nastaliq Urdu (+ Inter for English terms) | Estedad (+ Inter) |
+| captions | 1-3 words a card, 64 px, optional `captions.case: upper` | up to 4 words, 58 px, tall Nastaliq lines | up to 4 words, 60 px |
+| text checks | spacing, word order | Urdu letters (ی ک), ۔ ، ؟, **no Devanagari anywhere** | ی ک, ZWNJ, ، ؛ ؟, Persian digits |
+
+Pick it with `bin/rf new <video> --lang en|ur|fa` (default: `language` in `config/defaults.json`, set to `en`);
+`bin/rf lang <slug>` shows it. Whisper Large V3 transcribes all three; the prompt, the term fixes and the copy rules come
+from `config/lang/<code>.json`. Urdu digits are 0-9 by default (`"language_digits": {"ur": "urdu"}` in
+`config/local.json` for ۰-۹). `bin/rf captest --lang ur` renders a mixed Urdu-English caption set in Chrome and checks
+its order and highlight.
+
+**Ghost Editor and languages.** Ghost Editor renders whatever HTML Reel Factory builds, so it needs no change for
+English or Urdu: the right-to-left typography, the Nastaliq font and the mirrored English layout all live in Reel
+Factory (`rf/lang.py`, `rf/builder.py`). Its own recipes stay left-to-right only, as before. Nastaliq needs Chrome's
+font shaping, which HyperFrames already uses.
+
+## No video yet: brainstorm mode
+
+```bash
+bin/rf ideas new clinics --topic "websites for dental clinics in Ireland" --lang en --count 10 --goal "new clients"
+```
+
+The orchestrator then has the content strategist brainstorm the ideas (`templates/briefs/brainstorm.md`) and write a
+full script for each: three hook options, timed beats with what to say, on-screen text and what to film, titles, a
+cover, a caption and the facts you must check before filming (it never invents numbers). `bin/rf ideas check` validates
+them and `bin/rf ideas render` writes `projects/clinics/ideas/IDEAS.md`, ranked, with a folder per idea:
+`script.md`, `teleprompter.txt`, `shotlist.md`, `caption.txt`, `title.txt`. Film the ones you like and run them
+through the normal pipeline.
 
 ## Supervision modes
 
@@ -182,7 +223,9 @@ In every mode, nothing is published, uploaded or scheduled. Approvals are record
 | quality thresholds, max reels, durations | `config/defaults.json` (override in `config/local.json`) |
 | checkpoints, revision limits, parallelism | `config/pipeline.json` (override in `config/pipeline.local.json`) |
 | model per agent and runtime | `config/models.json` (override in `config/models.local.json`, then `bin/rf adapters generate`) |
-| English terms kept in Latin script | `config/glossary.txt`, `config/terms-fa-en.tsv` |
+| the project language and its rules | `rf new ... --lang`, `config/lang/<code>.json`, `templates/briefs/language.md` |
+| caption size, line height and words per card per language | `brand/brand.json` → `languages` |
+| English terms kept in Latin script, Whisper fixes | `config/glossary.txt`, `config/terms-en.tsv`, `config/terms-ur-en.tsv`, `config/terms-fa-en.tsv` |
 | how each agent thinks | `agents/<role>.md` and `templates/briefs/` |
 
 `agents/*.md` are the single source for the agents. The files in `.claude/agents/` and `.codex/agents/` are
@@ -231,9 +274,12 @@ opening a PR, and use [Conventional Commits](https://www.conventionalcommits.org
 
 ## Credits and license
 
+- [Reel Factory](https://github.com/ashkanRmk/reel-factory) by Ashkan Rahmani (MIT): the original project this fork is
+  built on.
 - [Ghost Editor](https://github.com/kurbaitaev/ghost-editor) (MIT): the talking-head base, the HyperFrames renderer,
   the render and QA scripts, face tracking and the sound library.
-- [Estedad](https://github.com/aminabedi68/Estedad) and [Inter](https://github.com/rsms/inter): fonts, SIL Open Font
-  License 1.1 (`brand/fonts/LICENSES.md`).
+- [Estedad](https://github.com/aminabedi68/Estedad), [Inter](https://github.com/rsms/inter) and
+  [Noto Nastaliq Urdu](https://github.com/notofonts/nastaliq): fonts, SIL Open Font License 1.1
+  (`brand/fonts/LICENSES.md`).
 
 Reel Factory is released under the [MIT License](LICENSE).

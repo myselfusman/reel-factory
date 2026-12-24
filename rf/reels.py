@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from . import persian as fa
+from . import lang as tx  # the project language (rf/lang.py)
 from .common import Project, fmt_t, load_json, save_json
 from .select import kept, runs
 from .transcribe import load_sentences, load_tokens
@@ -215,12 +215,12 @@ def print_words(P: Project, spec, context=0):
 
 
 def search(P: Project, words, limit=40):
-    """`rf search`: sentences anywhere in the video containing all the given words (Persian characters normalised)"""
+    """`rf search`: sentences anywhere in the video containing all the given words (characters normalised for the project language)"""
     sents = load_sentences(P)
-    want = [fa.normalize_chars(w).replace("‌", "") for w in words]
+    want = [tx.normalize_chars(w).replace("‌", "") for w in words]
     hits = 0
     for s in sents:
-        t = fa.normalize_chars(s["text"]).replace("‌", "")
+        t = tx.normalize_chars(s["text"]).replace("‌", "")
         if all(w in t for w in want):
             print(f"S{s['i']:<4} {fmt_t(s['s'])}  {s['text']}")
             hits += 1
@@ -290,7 +290,7 @@ def check_plan(P: Project, rid, quiet=False):
         errs.append("a multi-segment reel needs editorial.meaning_check: what each join keeps and why the speaker's position is unchanged")
     from .select import DEPENDENT_OPENERS
     for k in noncontig:
-        w = fa.strip_punct(toks[segs[k][0]]["w"]) if segs and segs[k][0] < len(toks) else ""
+        w = tx.strip_punct(toks[segs[k][0]]["w"]) if segs and segs[k][0] < len(toks) else ""
         if w in DEPENDENT_OPENERS:
             warns.append(f"segment {k} opens on «{w}», which may point back at something outside the reel (check words.md ~context)")
     joins = {j.get("after"): j for j in plan.get("joins", [])}
@@ -412,8 +412,8 @@ def check_plan(P: Project, rid, quiet=False):
             if lic and not any(lic.lower().startswith(x.lower()) for x in cfg["assets"]["licenses_ok"]):
                 errs.append(f"beat {k} (broll): license {lic!r} is not on the allowed list (config assets.licenses_ok)")
         for f in ("text", "gloss", "title", "label", "kicker"):
-            if isinstance(b.get(f), str) and re.search(r"[يك]", b[f]):
-                errs.append(f"beat {k} {f}: Arabic ي/ك (use Persian ی/ک)")
+            if isinstance(b.get(f), str):
+                errs += [f"beat {k} {f}: {x}" for x in tx.script_problems(b[f])]
     for k in range(1, len(beats)):
         pass
     # monotony: the same component three times running, or no visual change for a long stretch
@@ -488,7 +488,7 @@ def check_plan(P: Project, rid, quiet=False):
         if emo > 2:
             warns.append(f"caption has {emo} emojis: the voice is an engineer's, not an ad's")
         first_line = cap["text"].strip().split("\n")[0]
-        if ct and fa.normalize_text(first_line).strip("؟?!. ") == fa.normalize_text(ct).strip("؟?!. "):
+        if ct and tx.normalize_text(first_line).strip("؟?!.۔ ") == tx.normalize_text(ct).strip("؟?!.۔ "):
             warns.append("the caption's first line repeats the cover title: add something the video does not say on screen")
     if len(cap.get("hashtags", [])) > 5:
         errs.append("more than 5 hashtags (Instagram's limit)")
@@ -513,35 +513,36 @@ TEXT_FIELDS = ("text", "gloss", "title", "label", "kicker", "value", "display", 
 
 
 def normalize_plan_text(P: Project, rid):
-    """Persian display form for every text field Opus wrote (ی/ک, ZWNJ, ، ؟, Persian digits outside Latin tokens)"""
+    """the display form, in the project language, of every text field an agent wrote (rf/lang.normalize_text: Persian
+    ی/ک, ZWNJ, ، ؟ and digits; Urdu ی/ک, ، ؟ ۔; English spacing)"""
     p = P.reel_dir(rid, "plan.json")
     plan = load_json(p)
 
     def norm_obj(o):
         for f in TEXT_FIELDS:
             if isinstance(o.get(f), str) and f != "value" or (f == "value" and isinstance(o.get(f), str)):
-                o[f] = fa.normalize_text(o[f])
+                o[f] = tx.normalize_text(o[f])
         for f in ("items", "nodes", "bars"):
             for it in o.get(f, []) or []:
                 if isinstance(it, dict):
                     norm_obj(it)
                     if isinstance(it.get("items"), list):
-                        it["items"] = [fa.normalize_text(x) if isinstance(x, str) else x for x in it["items"]]
+                        it["items"] = [tx.normalize_text(x) if isinstance(x, str) else x for x in it["items"]]
         for side in ("a", "b"):
             if isinstance(o.get(side), dict):
                 norm_obj(o[side])
-                o[side]["items"] = [fa.normalize_text(x) for x in o[side].get("items", [])]
+                o[side]["items"] = [tx.normalize_text(x) for x in o[side].get("items", [])]
         if isinstance(o.get("lines"), list) and o.get("type") == "ui":
-            o["lines"] = [fa.normalize_text(x) for x in o["lines"]]
+            o["lines"] = [tx.normalize_text(x) for x in o["lines"]]
     for b in plan.get("beats", []):
         norm_obj(b)
     for f in ("title", "kicker", "foot"):
         if plan.get("cover", {}).get(f):
-            plan["cover"][f] = fa.normalize_text(plan["cover"][f])
+            plan["cover"][f] = tx.normalize_text(plan["cover"][f])
     for o in plan.get("titles", {}).get("options", []):
         if o.get("text"):
-            o["text"] = fa.normalize_text(o["text"])
+            o["text"] = tx.normalize_text(o["text"])
     if plan.get("caption", {}).get("text"):
-        plan["caption"]["text"] = "\n".join(fa.normalize_text(x) for x in plan["caption"]["text"].split("\n"))
-    plan.setdefault("caption", {})["hashtags"] = [fa.normalize_chars(h).replace(" ", "_") for h in plan.get("caption", {}).get("hashtags", [])]
+        plan["caption"]["text"] = "\n".join(tx.normalize_text(x) for x in plan["caption"]["text"].split("\n"))
+    plan.setdefault("caption", {})["hashtags"] = [tx.normalize_chars(h).replace(" ", "_") for h in plan.get("caption", {}).get("hashtags", [])]
     save_json(p, plan)

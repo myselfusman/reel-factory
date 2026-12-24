@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 import time
 
-from . import persian as fa
+from . import lang as tx  # the project language (rf/lang.py)
 from .common import Project, fmt_t, load_json, save_json
 from .transcribe import load_sentences, load_tokens
 
@@ -38,7 +38,7 @@ def packet(P: Project, rid):
     for k, (w0, w1) in enumerate(plan["segments"]):
         words = display_tokens([dict(t, i=t.get("i", j)) for j, t in enumerate(toks[w0:w1 + 1], start=w0)], plan)
         L.append(f"### segment {k} ({roles[k] if k < len(roles) else '-'}) source {fmt_t(toks[w0]['s'])}-{fmt_t(toks[w1]['e'])}, tokens {w0}-{w1}")
-        L.append(" ".join(fa.normalize_text(w["w"]) for w in words))
+        L.append(" ".join(tx.normalize_text(w["w"]) for w in words))
         s0 = next(s for s in sents if s["w0"] <= w0 <= s["w1"])
         before = sents[max(0, s0["i"] - 1)]
         if k > 0 or w0 != s0["w0"]:

@@ -8,7 +8,7 @@ custom_components, capabilities_considered; `uses_title: true` only when on-scre
 asset-requests (`{"requests": [...]}`: what, why, kind, search terms, licence need, fallback, required).
 
 You have real creative freedom: the whole installed Ghost Editor inventory (recipes, presets, transitions, caption
-templates, SFX) and our RTL packs and components; combine or extend styles; propose a custom component (in
+templates, SFX) and our packs and components (RTL for Urdu and Persian, mirrored for English); combine or extend styles; propose a custom component (in
 `direction.custom_components`, with what it needs) when nothing fits. Effects serve the content, never the reverse.
 
 ## Joins, emphasis, framing (from the narrative's jumps)
@@ -18,7 +18,13 @@ templates, SFX) and our RTL packs and components; combine or extend styles; prop
   `cover` a component spans the join (the build checks it), `cut` when it already flows. A jump you leave untreated
   gets the default `punch` at compose.
 - `captions.emphasis`: the 3-8 words that carry the idea; `captions.breaks`: a new caption before a token;
-  `captions.mode`: color | fill (or leave it to the pack). Karaoke timing follows the speech: nothing to plan.
+  `captions.mode`: color | fill (or leave it to the pack); `captions.case`: none | upper (English only: upper reads as
+  a bold, energetic voice; keep none for calm or teaching reels). Karaoke timing follows the speech: nothing to plan.
+- Retention craft (every language): the first 1-2 seconds carry the hook visually as well as in words (a hook card,
+  a tight framing or a kinetic line, never a slow fade in); change something on screen every 3-6 seconds (a join, a
+  framing change, a card, a page) without covering the face; save the strongest visual for the payoff; emphasise one
+  word per sentence at most. Follow the caption and on-screen text limits of your language in
+  `templates/briefs/language.md`.
 - `framing.tight`: a 1:1-pixel punch-in on one or two emphasis lines.
 
 ## Style and beats
@@ -45,6 +51,6 @@ templates, SFX) and our RTL packs and components; combine or extend styles; prop
 
 ## Fallbacks and prerequisites
 
-Every beat that depends on something uncertain (an asset still to be found, a component never used in RTL) gets a
+Every beat that depends on something uncertain (an asset still to be found, a component never used in this reading direction) gets a
 `direction.fallbacks` entry the producer may use ONLY if you approve it (the producer files a blocker; it never
 simplifies silently). `direction.prerequisites`: what must exist before the build (fonts, an asset, a recipe).

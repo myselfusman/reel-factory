@@ -2,10 +2,10 @@
 with the brand fonts and every caption card is laid out as it is shown. It FAILS on:
 
   layout   more than 2 lines, a card outside the safe area (top / bottom / the right-hand UI inset)
-  order    the words not in reading order: Persian words (and whole English islands) right to left, line by line;
-           the words inside an English island left to right
+  order    the words not in reading order. Persian / Urdu: words (and whole English islands) right to left, line by
+           line, the words inside an English island left to right. English: words left to right, line by line
   shift    the accent overlay of a word not exactly on its word, or any word box moving when a word is lit
-  fonts    the brand face not loaded (Persian would fall back to a system face)
+  fonts    the brand face not loaded (the text would fall back to a system face)
   timing   word highlight times not in order, or outside their card's window
 
 It writes build/subcheck.json. Pure layout: GSAP is not needed (the timeline script may fail to load offline; the DOM
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 
+from . import lang as L
 from .common import brand, load_json, save_json
 
 JS = r"""
@@ -74,8 +75,8 @@ def line_of(box, lines, tol=8):
     return len(lines) - 1
 
 
-def judge(cap, safe, tol=1.5):
-    """problems with one measured caption card (pure, unit-tested)"""
+def judge(cap, safe, tol=1.5, rtl=True):
+    """problems with one measured caption card (pure, unit-tested); rtl=False judges a left-to-right (English) line"""
     errs = []
     ws = cap["words"]
     if not ws:
@@ -93,7 +94,11 @@ def judge(cap, safe, tol=1.5):
         errs.append(f"{cap['id']}: words span x {wx0:.0f}-{wx1:.0f}, outside the safe {safe['left']}-{safe['right']}")
     if y0 < safe["top"] - tol or wy1 > safe["bottom"] + tol:
         errs.append(f"{cap['id']}: y {y0:.0f}-{wy1:.0f} outside the safe {safe['top']}-{safe['bottom']}")
-    us = units(ws)
+    if not rtl:
+        for p, q in zip(ws, ws[1:]):
+            if q["line"] < p["line"] or (q["line"] == p["line"] and q["box"][0] < p["box"][2] - tol):
+                errs.append(f"{cap['id']}: «{q['text']}» is not after «{p['text']}» in left-to-right order")
+    us = units(ws) if rtl else []
     for k in range(1, len(us)):
         if us[k]["island"] >= 0 and us[k - 1]["island"] >= 0:
             errs.append(f"{cap['id']}: «{us[k - 1]['words'][-1]['text']} {us[k]['words'][0]['text']}» are in separate English islands: "
@@ -155,7 +160,7 @@ def check_build(P, rid, strict=True):
     if not any(f.startswith(B["type"]["family"]) for f in res["fonts"]):
         errs.append("the brand font did not load")
     for c in res["caps"]:
-        errs += judge(c, safe)
+        errs += judge(c, safe, rtl=L.is_rtl())
     errs += timing(caps_meta)
     est = sum(1 for c in caps_meta for w in c.get("words", []) if w.get("est"))
     rep = {"status": "fail" if errs else "pass", "cards": len(res["caps"]), "words": sum(len(c["words"]) for c in res["caps"]),
@@ -173,28 +178,27 @@ def check_build(P, rid, strict=True):
 def check_lines(lines, out_png=None, mode="color"):
     """render caption lines (lists of display words) exactly as a reel does (builder CSS, brand fonts, karaoke spans),
     light every word in turn, judge each card, and optionally save a strip of the states: the check for mixed
-    Persian-English typography outside any reel (`rf captest`, tests/test_captest.py)."""
+    typography outside any reel, in the project language (`rf captest`, tests/test_captest.py)."""
     import base64
     import tempfile
 
     from playwright.sync_api import sync_playwright
 
-    from . import persian as fa
-    from .builder import CSS
+    from .builder import CAP_CSS
     from .deliver import chrome_path, font_css_inline
     B = brand()
-    css = CSS
-    for k, v in {"%FAM%": "Brand", "%PAPER%": B["colors"]["paper"], "%INK%": B["colors"]["ink"], "%LAT%": str(B["type"]["latin_scale"]),
+    css = CAP_CSS
+    for k, v in {"%DIR%": L.dir_(), "%LH%": str(B["type"].get("line_height", 1.42)), "%FAM%": "Brand", "%PAPER%": B["colors"]["paper"], "%INK%": B["colors"]["ink"], "%LAT%": str(B["type"]["latin_scale"]),
                  "%CS%": str(B["type"]["caption_size"]), "%CW%": str(B["type"]["caption_weight"]), "%ML%": str(B["grid"]["margin"]),
                  "%MR%": str(B["grid"]["right_ui_inset"])}.items():
         css = css.replace(k, v)
     cards = []
     for k, words in enumerate(lines):
-        words = [fa.normalize_text(w) for w in words]
+        words = [L.normalize_text(w) for w in words]
         ids = [f"c{k}w{j}" for j in range(len(words))]
-        cards.append(f'<div class="cap b k-{mode}" id="c{k}" style="top:{120 + k * 230}px;opacity:1;--acc:{B["colors"]["accent"]};--up:.72">'
-                     f'<span class="ct">{fa.tokens_html(words, word_ids=ids)}</span></div>')
-    page = (f'<!doctype html><html lang="fa"><head><meta charset="utf-8"><style>{font_css_inline()}\nbody{{margin:0;background:#556}}'
+        cards.append(f'<div class="cap b k-{mode}" id="c{k}" dir="{L.dir_()}" style="top:{120 + k * 230}px;opacity:1;--acc:{B["colors"]["accent"]};--up:.72">'
+                     f'<span class="ct">{L.tokens_html(words, word_ids=ids)}</span></div>')
+    page = (f'<!doctype html><html lang="{L.html_lang()}"><head><meta charset="utf-8"><style>{font_css_inline()}\nbody{{margin:0;background:#556}}'
             f'#root{{position:relative;width:1080px;height:{240 + 230 * len(lines)}px}}{css}</style></head><body><div id="root">{"".join(cards)}</div></body></html>')
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
         f.write(page)
@@ -231,5 +235,5 @@ def check_lines(lines, out_png=None, mode="color"):
     if not any(f.startswith("Brand") for f in res["fonts"]):
         errs.append("the brand font did not load")
     for c in res["caps"]:
-        errs += judge(c, safe)
+        errs += judge(c, safe, rtl=L.is_rtl())
     return errs, res

@@ -1,7 +1,7 @@
 # Reel Factory
 
-A runtime-agnostic, multi-agent short-form studio: one long Persian talking-head video in, up to ten finished
-Instagram Reels out. Claude Code and Codex are interchangeable execution environments over ONE codebase, ONE set of
+A runtime-agnostic, multi-agent short-form studio: one long talking-head video in (English, Urdu or Persian; `--lang`),
+up to ten finished Instagram Reels out, or, with no video, brainstormed reel ideas with full scripts (`rf ideas`). Claude Code and Codex are interchangeable execution environments over ONE codebase, ONE set of
 agent definitions and ONE project workspace.
 
 - Orchestration (how to run a project, in either runtime): the `reel-factory` skill, `SKILL.md`

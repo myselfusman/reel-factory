@@ -44,17 +44,28 @@ def deep_merge(a, b):
 
 
 def config(project_dir=None):
+    """defaults.json, then config/lang/<language>.json, then config/local.json, then the project's config.json.
+    The language comes from the project (rf new --lang), else local.json, else defaults.json."""
     c = load_json(os.path.join(ROOT, "config", "defaults.json"))
-    local = os.path.join(ROOT, "config", "local.json")
-    if os.path.exists(local):
-        c = deep_merge(c, load_json(local))
-    if project_dir and os.path.exists(os.path.join(project_dir, "config.json")):
-        c = deep_merge(c, load_json(os.path.join(project_dir, "config.json")))
+    local_p = os.path.join(ROOT, "config", "local.json")
+    local = load_json(local_p) if os.path.exists(local_p) else {}
+    proj_p = os.path.join(project_dir, "config.json") if project_dir else None
+    proj = load_json(proj_p) if proj_p and os.path.exists(proj_p) else {}
+    code = proj.get("language") or local.get("language") or c.get("language") or "en"
+    lang_p = os.path.join(ROOT, "config", "lang", f"{code}.json")
+    if os.path.exists(lang_p):
+        c = deep_merge(c, {k: v for k, v in load_json(lang_p).items() if not k.startswith("_")})
+    c = deep_merge(deep_merge(c, local), proj)
+    c["language"] = code
     return c
 
 
-def brand():
-    return load_json(os.path.join(ROOT, "brand", "brand.json"))
+def brand(code=None):
+    """brand/brand.json, with its "languages"[<code>] section (caption tuning, type) merged in for the active language"""
+    b = load_json(os.path.join(ROOT, "brand", "brand.json"))
+    from . import lang
+    over = b.get("languages", {}).get(code or lang.code(), {})
+    return deep_merge(b, over)
 
 
 def ghost(cfg=None):
@@ -129,6 +140,8 @@ class Project:
         self.dir = os.path.abspath(p)
         self.slug = os.path.basename(self.dir)
         self.cfg = config(self.dir)
+        from . import lang
+        lang.set_active(self.cfg.get("language"))
 
     def path(self, *a):
         return os.path.join(self.dir, *a)

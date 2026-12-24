@@ -1,6 +1,6 @@
 """Stage 12: QA of a finished reel. Ghost Editor's render_report.py + broll_qa.py run first (finals.py qa: streams,
 A/V, loudness, black / frozen frames, captions safe area, nothing over a face, the plate as shot); this adds the
-checks of the deliverables folder: formats, the fps of the build, colour tags, loudness, duration, the Persian text
+checks of the deliverables folder: formats, the fps of the build, colour tags, loudness, duration, the text typography in the project language
 (caption, cover, subtitles) and that every file is there."""
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import os
 import re
 import subprocess
 
-from . import persian as fa
+from . import lang as L
 from .common import Project, load_json, out, save_json
 from .deliver import finals_name
 
@@ -37,16 +37,14 @@ def loudness(f):
 
 
 def text_lint(name, s):
-    """Persian typography in a deliverable text: Persian ی / ک, Persian punctuation, no space-separated می / ها"""
+    """typography in a deliverable text, in the project language (rf/lang.py): Hindi / Devanagari letters anywhere,
+    Persian or Urdu ی / ک and punctuation, Persian ZWNJ after می, English double spaces"""
     issues = []
-    if re.search(r"[يك]", s):
-        issues.append("Arabic ي/ك")
     for line in s.split("\n"):
-        if fa.has_persian(line) and re.search(r"(?<![A-Za-z0-9])[?;](?![A-Za-z0-9])", line):
-            issues.append("Latin ? or ; in a Persian line")
-        if re.search(r"(^|\s)ن?می\s+[\u0600-\u06FF]", line):
+        issues += L.typography_problems(line)
+        if L.code() == "fa" and re.search(r"(^|\s)ن?می\s+[\u0600-\u06FF]", line):
             issues.append("می without ZWNJ")
-    return check(f"text_{name}", not issues, ", ".join(sorted(set(issues))) or "ok", "Persian typography")
+    return check(f"text_{name}", not issues, ", ".join(sorted(set(issues))) or "ok", f"{L.name()} typography")
 
 
 def ghost_summary(P: Project, rid):
@@ -95,7 +93,9 @@ def qa(P: Project, rid):
         secs = [(int(a) * 3600 + int(b) * 60 + int(c) + int(d_) / 1000, int(e) * 3600 + int(f) * 60 + int(g) + int(h) / 1000)
                 for a, b, c, d_, e, f, g, h in times]
         mono = all(x[0] < x[1] for x in secs) and all(secs[k][0] >= secs[k - 1][1] - 1e-3 for k in range(1, len(secs)))
-        res.append(check("srt", bool(secs) and mono and "\u200f" in srt, f"{len(secs)} cues, ordered={mono}", "ordered cues, RTL marks"))
+        rtl_ok = "\u200f" in srt if L.is_rtl() else True
+        res.append(check("srt", bool(secs) and mono and rtl_ok, f"{len(secs)} cues, ordered={mono}",
+                         "ordered cues" + (", RTL marks" if L.is_rtl() else "")))
         res.append(text_lint("subtitles", srt))
     g = ghost_summary(P, rid)
     if g:

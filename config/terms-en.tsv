@@ -1,0 +1,7 @@
+# Transcript normalization for English projects: Whisper's spelling of a term -> how it should read on screen.
+# Each line: <pattern (regex)>\t<replacement>. Applied in order, on word boundaries; the raw words stay in `raw`.
+word press	WordPress
+next js	Next.js
+chat gpt	ChatGPT
+java script	JavaScript
+git hub	GitHub
