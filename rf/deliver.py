@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import time
 
-from . import persian as fa
+from . import lang as L
 from .common import ROOT, Project, brand, fmt_t, load_json, out, run, save_json
 from .reels import package_hash, plan_hash
 from .transcribe import write_srt
@@ -30,13 +30,16 @@ def chrome_path():
 
 
 def font_css_inline():
+    """the brand faces of the project language, embedded as data URLs (a cover page is a single file)"""
     B = brand()
-    rng = {"fa": "U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF", "latin": "U+0000-00FF, U+2000-200B, U+2012-206F, U+2212"}
+    rng = {"fa": "U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF", "ur": "U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF",
+           "latin": "U+0000-00FF, U+2000-200B, U+2012-206F, U+2212"}
     css = []
-    for script in ("fa", "latin"):
+    for script in L.profile()["fonts"]:
         for wt, f in B["type"][script].items():
             data = base64.b64encode(open(os.path.join(ROOT, "brand", "fonts", f), "rb").read()).decode()
-            css.append(f'@font-face {{ font-family: "Brand"; font-weight: {wt}; src: url(data:font/woff2;base64,{data}) format("woff2"); '
+            mime, fmt = ("font/ttf", "truetype") if f.endswith(".ttf") else ("font/woff2", "woff2")
+            css.append(f'@font-face {{ font-family: "Brand"; font-weight: {wt}; src: url(data:{mime};base64,{data}) format("{fmt}"); '
                        f'unicode-range: {rng[script]}; }}')
     from .common import config, ghost
     mono = os.path.join(ghost(config()), "templates", "fonts", "jetbrains-mono-latin.woff2")
@@ -100,7 +103,7 @@ def srt_cues(words, max_chars=42, max_words=8, max_dur=3.2, gap=0.6):
         if cur:
             text = " ".join(x["w"] for x in cur + [t])
             if (len(cur) >= max_words or len(text) > max_chars or t["s"] - cur[-1]["e"] > gap or t["e"] - cur[0]["s"] > max_dur
-                    or fa.END_PUNCT.search(cur[-1]["w"])):
+                    or L.end_punct().search(cur[-1]["w"])):
                 cues.append(cur)
                 cur = []
         cur.append(t)
@@ -112,7 +115,7 @@ def srt_cues(words, max_chars=42, max_words=8, max_dur=3.2, gap=0.6):
         b = max(c[-1]["e"] + 0.3, a + 0.5)
         if k + 1 < len(cues):
             b = min(b, cues[k + 1][0]["s"] - 0.04)       # the minimum length never pushes into the next cue
-        res.append((round(a, 3), round(b, 3), fa.normalize_text(" ".join(x["w"] for x in c))))
+        res.append((round(a, 3), round(b, 3), L.normalize_text(" ".join(x["w"] for x in c))))
     return res
 
 
@@ -126,7 +129,7 @@ def subtitles(P: Project, rid):
     save_json(os.path.join(d, "subtitles.words.json"), {
         "about": "word-level timings in reel seconds (after the cut and any reordering), the display text of each word; "
                  "est=true: a word whose time was split from a respelled token by length",
-        "words": [{"w": fa.normalize_text(w["w"]), "s": w["s"], "e": w["e"], "token": w["i"], **({"est": True} if w.get("est") else {})}
+        "words": [{"w": L.normalize_text(w["w"]), "s": w["s"], "e": w["e"], "token": w["i"], **({"est": True} if w.get("est") else {})}
                   for w in words]})
     return cues
 
@@ -134,7 +137,7 @@ def subtitles(P: Project, rid):
 def caption(P: Project, rid):
     plan = load_json(P.reel_dir(rid, "plan.json"))
     c = plan["caption"]
-    text = "\n".join(fa.normalize_text(x) for x in c["text"].strip().split("\n"))
+    text = "\n".join(L.normalize_text(x) for x in c["text"].strip().split("\n"))
     tags = " ".join(c.get("hashtags", []))
     body = text + (f"\n\n{tags}" if tags else "") + "\n"
     d = P.reel_dir(rid, "out")
@@ -149,7 +152,7 @@ def title(P: Project, rid):
     plan = load_json(P.reel_dir(rid, "plan.json"))
     tt = plan.get("titles") or {}
     t = tt["options"][tt.get("chosen", 0)]["text"] if tt.get("options") else (plan.get("cover", {}).get("title") or plan.get("title", ""))
-    t = fa.normalize_text(t.replace("*", "")).strip()
+    t = L.normalize_text(t.replace("*", "")).strip()
     d = P.reel_dir(rid, "out")
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "title.txt"), "w", encoding="utf-8").write(t + "\n")

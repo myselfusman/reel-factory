@@ -1,0 +1,42 @@
+{
+ "_about": "English (en): left to right, Inter. Merged over defaults.json when a project's language is en.",
+ "transcribe": {
+  "language": "en",
+  "initial_prompt": "This is an English video about web development, SEO, digital marketing, DevOps and AI. Technical terms are spelled as engineers write them, like WordPress, Shopify, Next.js, API, SEO, CI/CD, Docker, LLM, prompt, agent.",
+  "terms": "config/terms-en.tsv",
+  "glossary": "config/glossary.txt"
+ },
+ "narrative": {
+  "weak_title_openers": [
+   "the future of",
+   "the importance of",
+   "how to",
+   "tips",
+   "introduction",
+   "everything you need",
+   "a guide",
+   "why you should",
+   "my thoughts on",
+   "let's talk about",
+   "understanding"
+  ],
+  "generic_cta": [
+   "like",
+   "follow",
+   "subscribe",
+   "comment below",
+   "comment down below",
+   "share this",
+   "link in bio",
+   "smash",
+   "hit the bell",
+   "don't forget to"
+  ],
+  "title_max_chars": 40
+ },
+ "quality": {
+  "gates": {
+   "typography_ok": "No broken English typography (word order, line breaks, casing, punctuation)"
+  }
+ }
+}

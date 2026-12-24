@@ -28,7 +28,7 @@ never saw the long video understand it? Does any segment lean on something said 
   a missed opportunity (a mechanism said aloud with no diagram, a number with no emphasis), on-screen text that adds a
   claim or a number the speaker did not say, an inaccurate technical illustration.
 - **Title, cover, caption**: does the title create real curiosity and stay true (it never implies a conclusion the
-  speaker does not support)? Does the cover communicate one idea at thumbnail size? Is the caption natural Persian
+  speaker does not support)? Does the cover communicate one idea at thumbnail size? Is the caption natural in the project language (templates/briefs/language.md)
   written by an engineer, not an ad?
 - **Subtitles**: misspellings left in `captions.fixes`, Arabic ي / ك, a token respelled into a different word.
 

@@ -29,6 +29,7 @@ def make(tmp, slug="t", mode="supervised"):
     open(os.path.join(d, "transcript", "digest.md"), "w").write("\n".join(f"S{s['i']} {s['text']}" for s in sents))
     for f in ("cache/audio48k.wav", "cache/audio16k.wav", "analysis/face_src.json"):
         open(os.path.join(d, f), "w").write("x")
+    save_json(os.path.join(d, "config.json"), {"language": "fa"})
     save_json(os.path.join(d, "project.json"), {"slug": slug, "source": "/nonexistent/talk.mp4", "source_sig": "abc123", "fps": 25,
                                                 "mode": mode, "probe": {"duration": t, "width": 3840, "height": 2160, "fps": 25.0}})
     P = Project(d)

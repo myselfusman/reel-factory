@@ -21,8 +21,9 @@ watch it and list `full-video` in your methods; otherwise you did not, and say s
 
 Hook strength in the first seconds; narrative coherence and payoff; pacing and retention; motion graphics and visual
 creativity (do they serve the content, are any distracting or generic); B-roll relevance; cover quality at thumbnail
-size; title and caption truthfulness and relevance; Persian typography (RTL order, ZWNJ, shaping, no clipped or
-mirrored text, mixed Persian-English order); word-level subtitle sync (highlight on the spoken word); visual defects
+size; title and caption truthfulness and relevance; typography in the project language (reading order, shaping, Urdu in Urdu script and never Devanagari,
+Persian ZWNJ, no clipped or
+mirrored text, English terms in order inside Urdu or Persian lines); word-level subtitle sync (highlight on the spoken word); visual defects
 (over the face, cut off, overlapping, black or frozen frames) and audio defects; the picture as shot (no grade,
 natural skin); preservation of the speaker's meaning.
 

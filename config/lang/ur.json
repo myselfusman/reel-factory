@@ -1,0 +1,39 @@
+{
+ "_about": "Urdu (ur): right to left, Urdu script with the Noto Nastaliq Urdu font. Never Hindi / Devanagari. Merged over defaults.json when a project's language is ur.",
+ "transcribe": {
+  "language": "ur",
+  "initial_prompt": "یہ ایک اردو ویڈیو ہے جو ویب ڈیولپمنٹ، ایس ای او، ڈیجیٹل مارکیٹنگ اور مصنوعی ذہانت کے بارے میں ہے۔ انگریزی اصطلاحات انگریزی میں لکھی جاتی ہیں، جیسے website، WordPress، SEO، AI، marketing، client، API۔",
+  "terms": "config/terms-ur-en.tsv",
+  "glossary": "config/glossary.txt"
+ },
+ "narrative": {
+  "weak_title_openers": [
+   "مستقبل",
+   "اہمیت",
+   "تعارف",
+   "طریقہ",
+   "ٹپس",
+   "کے بارے میں",
+   "سیکھیں",
+   "جانیں"
+  ],
+  "generic_cta": [
+   "لائک",
+   "فالو",
+   "سبسکرائب",
+   "کمنٹ",
+   "شیئر",
+   "لنک بائیو میں",
+   "like",
+   "follow",
+   "subscribe",
+   "link in bio"
+  ],
+  "title_max_chars": 34
+ },
+ "quality": {
+  "gates": {
+   "typography_ok": "No broken Urdu typography (Urdu script only, never Devanagari; right-to-left order; Nastaliq shaping; Urdu punctuation ۔ ، ؟)"
+  }
+ }
+}

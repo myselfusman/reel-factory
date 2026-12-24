@@ -1,12 +1,12 @@
 {
+ "language": "en",
+ "language_digits": {
+  "ur": "latin"
+ },
  "ghost_editor": "~/.claude/skills/ghost-editor",
  "projects_dir": "projects",
  "transcribe": {
-  "model": "mlx-community/whisper-large-v3-mlx",
-  "language": "fa",
-  "initial_prompt": "این یک ویدیوی فارسی درباره‌ی مهندسی نرم‌افزار، هوش مصنوعی و تکنولوژی است. اصطلاحات انگلیسی به همان شکل انگلیسی نوشته می‌شوند، مثل software engineering، AI، LLM، API، backend، frontend، deploy، prompt، agent، model.",
-  "terms": "config/terms-fa-en.tsv",
-  "glossary": "config/glossary.txt"
+  "model": "mlx-community/whisper-large-v3-mlx"
  },
  "analysis": {
   "face_fps": 5,
@@ -130,33 +130,6 @@
    "discussion",
    "cover_readability",
    "accuracy"
-  ],
-  "title_max_chars": 34,
-  "weak_title_openers": [
-   "آینده",
-   "تأثیر",
-   "مهارت‌های",
-   "مشکلات",
-   "یادگیری",
-   "تجربه",
-   "بررسی",
-   "معرفی",
-   "آموزش",
-   "نکات",
-   "درباره",
-   "نقش",
-   "اهمیت"
-  ],
-  "generic_cta": [
-   "لایک",
-   "فالو",
-   "سیو کن",
-   "کامنت بذار",
-   "کامنت کنید",
-   "شیر کن",
-   "لینک در بیو",
-   "follow",
-   "like"
   ]
  },
  "quality": {
@@ -192,7 +165,7 @@
    "narrative_complete": "No incomplete narrative; every opened thread resolved",
    "hook_title_honest": "No misleading hook or title",
    "technically_accurate": "No inaccurate technical claim introduced through editing",
-   "typography_ok": "No broken Persian typography",
+   "typography_ok": "No broken subtitle typography (script, reading order, punctuation)",
    "sync_ok": "No severe audio or subtitle synchronisation issue",
    "assets_licensed": "No unlicensed external asset"
   },

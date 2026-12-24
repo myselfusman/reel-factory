@@ -1,5 +1,6 @@
-"""Stage 2: transcribe the WHOLE source once with MLX Whisper Large V3 (Persian, word timestamps), cached by the audio,
-the model and the prompt; then the timed tokens (Persian characters, ZWNJ, channel term fixes), the sentences, the
+"""Stage 2: transcribe the WHOLE source once with MLX Whisper Large V3 (in the project language: English, Urdu or
+Persian; word timestamps), cached by the audio, the model and the prompt; then the timed tokens (the language's
+character forms, Persian ZWNJ, channel term fixes; rf/lang.py), the sentences, the
 digest Opus reads, and a full-length SRT.
 
 The decode settings are Ghost Editor's anti-merge settings (scripts/transcribe.py ANTI_MERGE: no conditioning on the
@@ -13,6 +14,7 @@ import re
 import sys
 import time
 
+from . import lang as L
 from . import persian as fa
 from .common import PY, ROOT, Project, file_sig, fmt_t, ghost, load_json, save_json, sig
 
@@ -37,7 +39,7 @@ def prompt(cfg):
     gl = os.path.join(ROOT, t.get("glossary", ""))
     if os.path.isfile(gl):
         terms = [x.strip() for x in open(gl, encoding="utf-8") if x.strip() and not x.startswith("#")]
-        extra = "، ".join(terms[:40])
+        extra = L.list_sep().join(terms[:40])
         p = f"{p} {extra}."
     return p[:900]
 
@@ -183,10 +185,11 @@ def build_tokens(raw, cfg, P=None, force=False):
     toks = whisper_words(raw)
     if P is not None:
         toks, _ = repair(P, toks, cfg, force)
-    for t in toks:
-        t["raw"] = t["w"]
-        t["w"] = fa.fix_zwnj(fa.normalize_chars(t["w"]))
-    toks = fa.join_split_affixes(toks)
+    toks = L.prepare_tokens(toks)
+    hindi = sum(1 for t in toks if L.has_devanagari(t["w"]))
+    if hindi:
+        print(f"  WARN {hindi} token(s) in Devanagari (Hindi) script: Whisper drifted from {L.name()}; check transcribe.language "
+              "and the initial prompt, then `rf transcribe --force`")
     terms = os.path.join(ROOT, cfg["transcribe"]["terms"])
     if os.path.exists(terms):
         toks = fa.apply_terms(toks, fa.load_terms(terms))
@@ -200,7 +203,7 @@ def build_tokens(raw, cfg, P=None, force=False):
     return toks
 
 
-END = re.compile(r"[.!?؟…]$")
+END = re.compile(r"[.!?؟…۔]$")
 
 
 def sentences(toks, cfg):
@@ -257,10 +260,10 @@ def srt_time(t):
 
 
 def write_srt(path, cues):
-    """cues [(start, end, text)] -> an SRT file; Persian lines are wrapped in RLM so players keep them right to left"""
+    """cues [(start, end, text)] -> an SRT file; Persian and Urdu lines are wrapped in RLM so players keep them right to left"""
     with open(path, "w", encoding="utf-8") as f:
         for n, (a, b, text) in enumerate(cues, 1):
-            lines = [fa.srt_line(x) for x in text.split("\n")]
+            lines = [L.srt_line(x) for x in text.split("\n")]
             f.write(f"{n}\n{srt_time(a)} --> {srt_time(b)}\n" + "\n".join(lines) + "\n\n")
 
 
@@ -271,7 +274,7 @@ def transcribe(P: Project, force=False, import_from=None):
     save_json(P.path("transcript/tokens.json"), {"meta": raw.get("meta", {}), "tokens": toks})
     save_json(P.path("transcript/sentences.json"), sents)
     digest(P, sents)
-    write_srt(P.path("transcript/source.srt"), [(s["s"], s["e"], fa.normalize_text(s["text"])) for s in sents])
+    write_srt(P.path("transcript/source.srt"), [(s["s"], s["e"], L.normalize_text(s["text"])) for s in sents])
     words = len(toks)
     low = sum(1 for t in toks if t.get("p", 1) < 0.4)
     print(f"tokens {words} ({low} low-confidence), sentences {len(sents)} -> transcript/digest.md, tokens.json, sentences.json, source.srt")

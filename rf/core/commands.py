@@ -419,7 +419,7 @@ def _retranscribe(P, rid, media, d):
     import mlx_whisper
     r = mlx_whisper.transcribe(wav, path_or_hf_repo=P.cfg["transcribe"]["model"], language=P.cfg["transcribe"]["language"], word_timestamps=False)
     heard = r.get("text", "").split()
-    from .. import persian as fa
+    from .. import lang as tx  # the project language (rf/lang.py)
     words = load_json(P.reel_dir(rid, "out", "subtitles.words.json"), {}).get("words", [])
     planned = [w["w"] for w in words]
     if not planned:   # pre-V3 reels: the delivered SRT is the planned text
@@ -428,7 +428,7 @@ def _retranscribe(P, rid, media, d):
         if os.path.exists(srt):
             planned = [w for line in open(srt, encoding="utf-8").read().splitlines()
                        if line.strip() and not line.strip().isdigit() and "-->" not in line for w in _re.sub("[\u200f\u200e]", "", line).split()]
-    norm = lambda xs: [fa.strip_punct(fa.normalize_text(x)) for x in xs]  # noqa: E731
+    norm = lambda xs: [tx.strip_punct(tx.normalize_text(x)) for x in xs]  # noqa: E731
     ratio = difflib.SequenceMatcher(None, norm(planned), norm(heard)).ratio()
     open(os.path.join(d, "retranscript.txt"), "w", encoding="utf-8").write(r.get("text", ""))
     os.remove(wav)
@@ -437,13 +437,37 @@ def _retranscribe(P, rid, media, d):
 
 # ------------------------------------------------------------------ project-level commands
 
-def new_cmd(source, slug=None, mode=None, note=""):
+def new_cmd(source, slug=None, mode=None, note="", lang=None):
     from ..ingest import init
     init(source, slug)
     slug = slug or os.path.splitext(os.path.basename(source))[0]
+    if lang:
+        P0 = Project(slug)
+        save_json(P0.path("config.json"), {**load_json(P0.path("config.json"), {}), "language": lang})
     P = Project(slug)
+    from .. import lang as L
+    print(f"{P.slug}: language {L.name()} ({L.code()}, {'right to left' if L.is_rtl() else 'left to right'})")
     set_mode(P, mode or policy()["default_mode"], note)
     return P
+
+
+def set_language(P, code=None):
+    """show, or set, the project's language. A change after transcription clears the transcript cache key so the next
+    `rf transcribe` runs again in the new language (the old files stay until then)."""
+    from .. import lang as L
+    if not code:
+        print(f"{P.slug}: {L.name()} ({L.code()}, {'right to left' if L.is_rtl() else 'left to right'})")
+        return
+    L.set_active(code)
+    save_json(P.path("config.json"), {**load_json(P.path("config.json"), {}), "language": code})
+    wj = P.path("transcript", "whisper.json")
+    if os.path.exists(wj):
+        w = load_json(wj)
+        if w.get("meta", {}).get("language") != L.whisper_language():
+            w.setdefault("meta", {})["cache_key"] = None
+            save_json(wj, w)
+            print("  the transcript was made in another language: `rf transcribe` will run again in the new one")
+    print(f"{P.slug}: language set to {L.name()} ({code})")
 
 
 def set_mode(P, mode, note=""):

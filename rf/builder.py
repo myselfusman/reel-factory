@@ -1,7 +1,8 @@
 """Stage 7: the reel's HyperFrames page from its plan.json, on Ghost Editor's talking-head base (scripts/lib/facereel.py:
 the plate as shot, the voice, word-timed GSAP, SFX levelled against this voice, the face guard and the talking-head
-budgets that FAIL the build). This module adds what a Persian channel needs and Ghost Editor does not have: RTL
-typography (Estedad, Latin runs isolated in Inter), word-level karaoke captions that follow the real word times, and a
+budgets that FAIL the build). This module adds what a channel in English, Urdu or Persian needs and Ghost Editor does
+not have (rf/lang.py): RTL typography for Persian (Estedad) and Urdu (Noto Nastaliq Urdu) with Latin runs isolated in
+Inter, the same page mirrored left to right for English, word-level karaoke captions that follow the real word times, and a
 library of components in ten style packs (brand/styles.json) adapted from Ghost Editor's recipes. No per-reel code:
 every reel is data (plan.json).
 
@@ -11,7 +12,7 @@ two packs in one reel). The pack sets the card / page look, the caption highligh
 Components (plan.json "beats"; times are token indices from the reel's words.md, `from`..`to` inclusive; every beat
 carries `purpose` (understand | reinforce | curiosity | emotion | pacing | attention | payoff) and `why`):
   hook       top band above the head: kicker + promise line + an accent rule (the first seconds)
-  term       chest card: an English technical term exactly as engineers write it + its Persian gloss
+  term       chest card: an English technical term exactly as engineers write it + a gloss in the project language
   list       chest card: numbered points, each landing on its spoken word (`items`: [{"at": i, "text": "..."}])
   number     chest hero: a number the speaker says + a one-line label (only real, spoken numbers)
   counter    chest hero: a spoken number that counts up to its value (`value` number, `display`, `label`)
@@ -37,7 +38,7 @@ import os
 import shutil
 import sys
 
-from . import persian as fa
+from . import lang as L
 from .common import ROOT, brand as load_brand, ghost, load_json
 
 G = ghost()
@@ -69,16 +70,27 @@ PAGE = {"plain": "paper", "grid": "paper", "paper-lines": "paper", "ink": "ink",
         "board": "board", "dark": "dark"}
 
 
+RANGES = {"fa": "U+0600-06FF, U+0750-077F, U+200C-200F, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF",
+          "ur": "U+0600-06FF, U+0750-077F, U+200C-200F, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF",
+          "latin": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2012-206F, U+20AC, U+2122, U+2212"}
+
+
+def font_face_css(B, script, fam, url_dir, copy_to=None):
+    """@font-face rules of one script's brand files (woff2 or a variable .ttf: "400 700" is a weight range)"""
+    rules = []
+    for wt, f in B["type"][script].items():
+        if copy_to:
+            shutil.copy(os.path.join(ROOT, "brand", "fonts", f), os.path.join(copy_to, f))
+        fmt = "truetype" if f.endswith(".ttf") else "woff2"
+        rules.append(f'@font-face {{ font-family: "{fam}"; font-weight: {wt}; font-style: normal; '
+                     f'src: url({url_dir}/{f}) format("{fmt}"); unicode-range: {RANGES[script]}; font-display: block; }}')
+    return "\n".join(rules)
+
+
 def font_faces(B, P):
     os.makedirs(os.path.join(P, "assets", "fonts"), exist_ok=True)
-    fam, out_ = B["type"]["family"], []
-    rng = {"fa": "U+0600-06FF, U+0750-077F, U+200C-200F, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF",
-           "latin": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2012-206F, U+20AC, U+2122, U+2212"}
-    for script in ("fa", "latin"):
-        for wt, f in B["type"][script].items():
-            shutil.copy(os.path.join(ROOT, "brand", "fonts", f), os.path.join(P, "assets", "fonts", f))
-            out_.append(f'@font-face {{ font-family: "{fam}"; font-weight: {wt}; font-style: normal; '
-                        f'src: url(assets/fonts/{f}) format("woff2"); unicode-range: {rng[script]}; font-display: block; }}')
+    fam = B["type"]["family"]
+    out_ = [font_face_css(B, script, fam, "assets/fonts", os.path.join(P, "assets", "fonts")) for script in L.profile()["fonts"]]
     mono = os.path.join(G, "templates", "fonts", "jetbrains-mono-latin.woff2")
     if os.path.exists(mono):
         shutil.copy(mono, os.path.join(P, "assets", "fonts", "jetbrains-mono-latin.woff2"))
@@ -93,21 +105,6 @@ CSS = """
 .lt { font-size: %LAT%em; }
 .em { color: var(--acc); }
 .mono { font-family: "Mono", Menlo, monospace; direction: ltr; text-align: left; }
-/* captions: the phrase stays put; only an overlay's opacity / width changes as the words are said (no layout shift) */
-.cap { position: absolute; left: %ML%px; right: %MR%px; text-align: center; direction: rtl; unicode-bidi: isolate;
-       color: #fff; font-size: %CS%px; font-weight: %CW%; line-height: 1.42; opacity: 0;
-       -webkit-text-stroke: 0.09em rgba(8,8,10,.78); paint-order: stroke fill;
-       text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.7); }
-.cap .w { position: relative; display: inline-block; white-space: nowrap; }
-.cap.k-color .w { color: rgba(255,255,255,var(--up)); }
-.cap .w .f { position: absolute; top: 0; bottom: 0; right: 0; width: 100%; overflow: hidden; white-space: nowrap; color: var(--acc);
-              text-shadow: none; pointer-events: none; }
-.cap .w.ltr .f { right: auto; left: 0; }
-.cap .w .f > span { position: absolute; top: 0; right: 0; white-space: nowrap; }
-.cap .w.ltr .f > span { right: auto; left: 0; }
-.cap.k-fill .w .f { width: 0%; }
-.cap.k-color .w .f { opacity: 0; }
-.cap.box span.ct { background: rgba(10,10,11,.62); padding: 6px 22px 10px; border-radius: 18px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hook { position: absolute; right: %ML%px; left: %MR%px; direction: rtl; text-align: right; color: #fff; opacity: 0;
         text-shadow: 0 2px 14px rgba(0,0,0,.5); }
 .hook .k { font-size: 30px; font-weight: 500; opacity: .9; display: flex; align-items: center; gap: 14px; }
@@ -209,6 +206,34 @@ CSS = """
 """
 
 
+# the captions keep their own reading direction (centred; the karaoke overlay sweeps from each word's reading edge),
+# so they are never mirrored with the rest of the page (lang.layout_css)
+CAP_CSS = """
+/* captions: the phrase stays put; only an overlay's opacity / width changes as the words are said (no layout shift) */
+.cap { position: absolute; left: %ML%px; right: %MR%px; text-align: center; direction: %DIR%; unicode-bidi: isolate;
+       color: #fff; font-size: %CS%px; font-weight: %CW%; line-height: %LH%; opacity: 0;
+       -webkit-text-stroke: 0.09em rgba(8,8,10,.78); paint-order: stroke fill;
+       text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 0 4px rgba(0,0,0,.7); }
+.cap .w { position: relative; display: inline-block; white-space: nowrap; }
+.cap.k-color .w { color: rgba(255,255,255,var(--up)); }
+.cap .w .f { position: absolute; top: 0; bottom: 0; right: 0; width: 100%; overflow: hidden; white-space: nowrap; color: var(--acc);
+              text-shadow: none; pointer-events: none; }
+.cap .w.ltr .f { right: auto; left: 0; }
+.cap .w .f > span { position: absolute; top: 0; right: 0; white-space: nowrap; }
+.cap .w.ltr .f > span { right: auto; left: 0; }
+.cap.k-fill .w .f { width: 0%; }
+.cap.k-color .w .f { opacity: 0; }
+.cap.up { text-transform: uppercase; letter-spacing: .01em; }
+.cap.box span.ct { background: rgba(10,10,11,.62); padding: 6px 22px 10px; border-radius: 18px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+"""
+
+# Nastaliq (Urdu) needs much taller lines than Naskh or Latin: every text block gets the language's text line height
+TEXT_LH_CSS = """
+.hook .h, .card .ttl, .card .ttl.hk, .card .gloss, .card .l, .cmp .side h4, .cmp .side p, .dg .node, .ch .bar .lb,
+.win .ui .pr, .win .ui .rs, .page .st, .kin { line-height: %TLH%; }
+"""
+
+
 def hexrgb(c):
     c = c.lstrip("#")
     return tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) if len(c) == 6 else (226, 120, 75)
@@ -219,7 +244,8 @@ def on_color(c):
     return "#0A0A0B" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#FFFFFF"
 
 
-class PersianReel(Reel):
+class BrandReel(Reel):
+    """the reel page in the project language (rf/lang.py): RTL for Persian and Urdu, LTR for English"""
     def __init__(self, project, plan, edit_tokens, fps, edl=None):
         super().__init__(project, plate="assets/plate.mp4", voice="assets/voice.wav", words="build/words.json", fps=fps, tail=0.45)
         self.plan, self.B = plan, load_brand()
@@ -278,11 +304,16 @@ class PersianReel(Reel):
         return self.by[i]["e" if end else "s"]
 
     def disp(self, s):
-        return fa.normalize_text(s)
+        return L.normalize_text(s)
 
     def h(self, s):
-        """plan text -> RTL-safe HTML (Latin runs isolated)"""
-        return fa.bidi_html(self.disp(s))
+        """plan text -> HTML that keeps its word order in the project's reading direction"""
+        return L.bidi_html(self.disp(s))
+
+    def start_x(self):
+        """the x of a card's reading-start edge: the right-hand UI inset sits on the left in RTL (cards hug the right
+        margin) and on the right in LTR (cards hug the left margin)"""
+        return self.B["grid"]["right_ui_inset"] if L.is_rtl() else self.B["grid"]["margin"]
 
     def chest_room(self, a, b):
         return self.zones(a, b)["chest"][3]
@@ -341,7 +372,7 @@ class PersianReel(Reel):
             self.hide.append((a - 0.05, b))
         if sound:
             self.snd(sound, a, f"{bid} {kind}", S)
-        self.guard(bid, [self.B["grid"]["right_ui_inset"], top, W - 2 * self.B["grid"]["margin"], need], a, b)
+        self.guard(bid, [self.start_x(), top, W - 2 * self.B["grid"]["margin"], need], a, b)
         self.windows.append((a, b, kind, bid))
         return top
 
@@ -398,7 +429,7 @@ class PersianReel(Reel):
         self.enter(f"#{bid}", a, S, rise=10)
         self.ft(f"#{bid}r", {"scaleX": 0}, {"scaleX": 1, "duration": 0.5, "ease": "power2.inOut"}, a + 0.1)
         self.leave(f"#{bid}", b, S)
-        self.guard(bid, [self.B["grid"]["right_ui_inset"], top, W - self.B["grid"]["right_ui_inset"] - self.B["grid"]["margin"], need], a, b)
+        self.guard(bid, [self.start_x(), top, W - self.B["grid"]["right_ui_inset"] - self.B["grid"]["margin"], need], a, b)
         self.windows.append((a, b, "hook", bid))
         self.beat(bid, "hook", a, b, self.disp(text))
 
@@ -421,7 +452,7 @@ class PersianReel(Reel):
         per_line = 21
         lines = max(1 + len(self.disp(it["text"])) // per_line for it in items)
         need = 72 + 37 + (80 if title else 0) + 16 + 72 * lines
-        fa_n = lambda k: str(k).translate(fa.FA_DIGITS)  # noqa: E731
+        fa_n = L.display_digits
         its = "".join(f'<div class="it" id="{bid}i{k}"><span class="n">{fa_n(k + 1)}</span><span>{self.h(it["text"])}</span></div>'
                       for k, it in enumerate(items))
         ttl = f'<div class="ttl">{self.h(title)}</div>' if title else ""
@@ -525,13 +556,18 @@ class PersianReel(Reel):
             gap = 70
             nw = (wbox - gap * (n - 1)) // n
             nh = 150
-            for k in range(n):                     # right to left, the reading order
-                x = wbox - (k + 1) * nw - k * gap
+            rtl = L.is_rtl()
+            for k in range(n):                     # in reading order: right to left (fa, ur) or left to right (en)
+                x = wbox - (k + 1) * nw - k * gap if rtl else k * (nw + gap)
                 boxes.append((x, 0, nw, nh))
             for k in range(1, n):
-                x0, x1 = boxes[k - 1][0] - 8, boxes[k][0] + boxes[k][2] + 8
                 y = nh // 2
-                paths.append(f"M{x0},{y} L{x1 + 12},{y} M{x1 + 30},{y - 18} L{x1 + 10},{y} L{x1 + 30},{y + 18}")
+                if rtl:
+                    x0, x1 = boxes[k - 1][0] - 8, boxes[k][0] + boxes[k][2] + 8
+                    paths.append(f"M{x0},{y} L{x1 + 12},{y} M{x1 + 30},{y - 18} L{x1 + 10},{y} L{x1 + 30},{y + 18}")
+                else:
+                    x0, x1 = boxes[k - 1][0] + boxes[k - 1][2] + 8, boxes[k][0] - 8
+                    paths.append(f"M{x0},{y} L{x1 - 12},{y} M{x1 - 30},{y - 18} L{x1 - 10},{y} L{x1 - 30},{y + 18}")
             hh = nh
         elif layout == "cycle" and n >= 3:
             import math
@@ -681,7 +717,7 @@ class PersianReel(Reel):
         where = bt.get("where", "page")
         texts = [self.disp(t["w"]) for t in ws]
         size = int(bt.get("size") or (110 if sum(len(x) for x in texts) <= 40 else 86))
-        spans = " ".join(f'<span class="{"kw" if where == "page" else "w"}{" em" if t["i"] in emph else ""}" id="{bid}w{k}">{fa.bidi_html(x)}</span>'
+        spans = " ".join(f'<span class="{"kw" if where == "page" else "w"}{" em" if t["i"] in emph else ""}" id="{bid}w{k}">{L.bidi_html(x)}</span>'
                          for k, (t, x) in enumerate(zip(ws, texts)))
         if where == "page":
             self.layers["page"].append(self.page_open(bid, S) + f'<div class="st" style="font-size:{size}px">{spans}</div></div>')
@@ -695,7 +731,7 @@ class PersianReel(Reel):
             self.layers["top"].append(f'<div class="kin b" id="{bid}" style="top:{top}px;font-size:{size}px;--acc:{self.accent(S)}">{spans}</div>')
             self.st(f"#{bid}", {"opacity": 1}, max(0.0, a - 0.01))
             self.leave(f"#{bid}", b, S)
-            self.guard(bid, [self.B["grid"]["right_ui_inset"], top, W - self.B["grid"]["right_ui_inset"] - self.B["grid"]["margin"], need], a, b)
+            self.guard(bid, [self.start_x(), top, W - self.B["grid"]["right_ui_inset"] - self.B["grid"]["margin"], need], a, b)
             self.hide.append((a, b))
             self.windows.append((a, b, "kinetic", bid))
         m = S["motion"]
@@ -710,9 +746,9 @@ class PersianReel(Reel):
         _, S = self.pack(bt)
         ws = self.tok_words(bt["from"], bt["to"])
         texts = [self.disp(t["w"]) for t in ws]
-        texts[-1] = fa.strip_punct(texts[-1])
+        texts[-1] = L.strip_punct(texts[-1])
         size = 96 if sum(len(x) for x in texts) <= 42 else 78
-        words = " ".join(f'<span class="w" id="{bid}w{k}">{fa.bidi_html(x)}</span>' for k, x in enumerate(texts))
+        words = " ".join(f'<span class="w" id="{bid}w{k}">{L.bidi_html(x)}</span>' for k, x in enumerate(texts))
         k_ = f'<div class="ft">{self.h(bt.get("kicker", ""))}</div>' if bt.get("kicker") else ""
         self.layers["page"].append(self.page_open(bid, S) + f'<div class="ql">«</div><div class="st" id="{bid}s" style="top:560px;font-size:{size}px">{words}</div>{k_}</div>')
         b = self.page_window(bid, a, b, S, "quote", "quote")
@@ -725,9 +761,9 @@ class PersianReel(Reel):
         _, S = self.pack(bt)
         text, kicker = bt["text"], bt.get("kicker", "")
         ws = self.disp(text).split()
-        words = " ".join(f'<span class="w" id="{bid}w{k}">{fa.bidi_html(w)}</span>' for k, w in enumerate(ws))
+        words = " ".join(f'<span class="w" id="{bid}w{k}">{L.bidi_html(w)}</span>' for k, w in enumerate(ws))
         self.n += 1
-        no = fa.persian_digits(f"{self.n:02d}")
+        no = L.display_digits(f"{self.n:02d}")
         q = '<div class="qm">؟</div>' if bt.get("variant") == "question" else ""
         self.layers["page"].append(self.page_open(bid, S) + f'{q}<div class="no">{no}</div>'
                                    f'<div class="rl" id="{bid}r"></div><div class="st" id="{bid}s">{words}</div>'
@@ -839,14 +875,14 @@ class PersianReel(Reel):
                 chars = sum(len(x["w"]) + 1 for x in cur) + len(t["w"])
                 at_join = any(cur[-1]["e"] - 0.02 <= jt <= t["s"] + 0.02 for jt in join_t)
                 if (len(cur) >= C["max_words"] or chars > C["max_chars"] or gap > C["gap_break"] or (t["i"] in breaks and t.get("sub", 0) == 0)
-                        or fa.END_PUNCT.search(cur[-1]["w"]) or at_join):
+                        or L.end_punct().search(cur[-1]["w"]) or at_join):
                     cards.append(cur)
                     cur = []
             cur.append(t)
         if cur:
             cards.append(cur)
         for k in range(len(cards) - 1):
-            while len(cards[k]) > 1 and fa.strip_punct(cards[k][-1]["w"]) in fa.FUNCTION_WORDS and len(cards[k + 1]) < C["max_words"] \
+            while len(cards[k]) > 1 and L.strip_punct(cards[k][-1]["w"]) in L.function_words() and len(cards[k + 1]) < C["max_words"] \
                     and cards[k + 1][0]["s"] - cards[k][-1]["e"] < C["gap_break"] and not any(cards[k][-1]["e"] <= x <= cards[k + 1][0]["s"] for x, _ in blocks):
                 cards[k + 1].insert(0, cards[k].pop())
         res = []
@@ -868,15 +904,20 @@ class PersianReel(Reel):
         """karaoke captions: the phrase stays on screen and in place; the word being said is lit in the accent at ITS
         OWN start time (Whisper word times, remapped through the cut), the words still to come are dimmed, said words are
         white, emphasis words keep the accent. `fill` sweeps the accent through the word in reading direction (right to
-        left for Persian, left to right inside an English island); `color` changes colour. Neither changes layout."""
+        left for Persian and Urdu, left to right in English and inside an English island); `color` changes colour. Neither changes layout."""
         C, T = self.B["captions"], self.B["type"]
         cfg = self.plan.get("captions", {})
         mode = cfg.get("mode") or self.S["caption"]["mode"]
         karaoke = cfg.get("karaoke", True)
+        case = cfg.get("case") or self.S["caption"].get("case") or C.get("case", "none")
+        if case not in ("none", "upper"):
+            raise BuildError(f"captions.case {case!r}: none | upper")
+        if case == "upper" and L.is_rtl():
+            case = "none"                            # Arabic script has no letter case
         up = self.S["caption"].get("upcoming", 0.62)
         acc = self.accent()
         cards, emph = self.caption_cards()
-        line_h = int(T["caption_size"] * 1.42)
+        line_h = int(T["caption_size"] * T.get("line_height", 1.42))
         box_h = 2 * line_h + 16
         M, MR = self.B["grid"]["margin"], self.B["grid"]["right_ui_inset"]
         self.caps = []
@@ -891,12 +932,13 @@ class PersianReel(Reel):
                 z = self.zones(a, b)["top"]
                 top = (z[1] + max(0, (z[3] - box_h) // 2)) if z[3] >= box_h else C["max_bottom"] - box_h
             words = [self.disp(t["w"]) for t in c]
-            words = [w.strip("،.؟?!,") if i == len(words) - 1 else w for i, w in enumerate(words)]
+            words = [w.strip("،.؟?!,۔") if i == len(words) - 1 else w for i, w in enumerate(words)]
             cid = f"c{k}"
             ids = [f"{cid}w{j}" for j in range(len(c))]
-            text = fa.tokens_html(words, [t["i"] in emph for t in c], word_ids=ids if karaoke else None)
+            text = L.tokens_html(words, [t["i"] in emph for t in c], word_ids=ids if karaoke else None)
             box = " box" if C.get("box") else ""
-            self.layers["caps"].append(f'<div class="cap b{box} k-{mode}" id="{cid}" dir="rtl" style="top:{top}px;--acc:{acc};--up:{up if karaoke else 1}">'
+            box += " up" if case == "upper" else ""
+            self.layers["caps"].append(f'<div class="cap b{box} k-{mode}" id="{cid}" dir="{L.dir_()}" style="top:{top}px;--acc:{acc};--up:{up if karaoke else 1}">'
                                        f'<span class="ct">{text}</span></div>')
             m = self.S["motion"]
             self.ft(f"#{cid}", {"opacity": 0, "y": 12},
@@ -907,7 +949,7 @@ class PersianReel(Reel):
                     s = max(a, t["s"] - 0.02)
                     e = c[j + 1]["s"] - 0.02 if j + 1 < len(c) else min(b, t["e"] + 0.15)
                     e = max(s + 0.06, e)
-                    ltr = fa.has_latin(words[j]) and not fa.has_persian(words[j])
+                    ltr = L.is_ltr_word(words[j])
                     f = f"#{ids[j]}f"
                     if mode == "fill":
                         self.ft(f, {"width": "0%", "opacity": 1}, {"width": "100%", "duration": max(0.06, min(0.9, t["e"] - t["s"])),
@@ -958,13 +1000,16 @@ class PersianReel(Reel):
         body = (f'<div id="cam"><video id="vplate" src="{plate}" data-start="0" data-duration="{self.T}" data-track-index="0" muted playsinline></video></div>\n'
                 + "\n".join(self.layers["caps"] + self.layers["top"] + self.layers["chest"] + self.layers["page"] + self.layers["fx"] + audio))
         c = self.B["colors"]
-        css = font_faces(self.B, self.P) + CSS
-        for k_, v in {"%FAM%": self.B["type"]["family"], "%PAPER%": c["paper"], "%INK%": c["ink"],
+        T = self.B["type"]
+        css = (font_faces(self.B, self.P) + CAP_CSS + L.layout_css(CSS)
+               + (TEXT_LH_CSS if T.get("text_line_height") and L.code() != "fa" else ""))
+        for k_, v in {"%DIR%": L.dir_(), "%LH%": str(T.get("line_height", 1.42)), "%TLH%": str(T.get("text_line_height", 1.3)),
+                      "%FAM%": self.B["type"]["family"], "%PAPER%": c["paper"], "%INK%": c["ink"],
                       "%LAT%": str(self.B["type"]["latin_scale"]), "%CS%": str(self.B["type"]["caption_size"]),
                       "%CW%": str(self.B["type"]["caption_weight"]), "%ML%": str(self.B["grid"]["margin"]),
                       "%MR%": str(self.B["grid"]["right_ui_inset"])}.items():
             css = css.replace(k_, v)
-        self.write_page(css, body, [], lang="fa")
+        self.write_page(css, body, [], lang=L.html_lang())
         cov = sum(min(b, self.TV) - a for a, b in self.hide) / max(1, self.TV)
         extra = {"style": self.style_id, "styles_used": sorted(self.used), "graphics_cover_pct": round(100 * cov, 1), "captions": caps,
                  "joins": self._joins, "shots": load_json(os.path.join(self.P, "build", "edl_map.json")).get("shots", []),
@@ -980,7 +1025,7 @@ def build(P, rid):
     from .reels import display_tokens
     toks = display_tokens(load_json(os.path.join(R, "build", "tokens.edit.json")), plan)
     edl = load_json(os.path.join(R, "build", "edl_map.json"), {})
-    r = PersianReel(R, plan, toks, P.meta["fps"], edl)
+    r = BrandReel(R, plan, toks, P.meta["fps"], edl)
     m = r.build(P.reel_dir(rid))
     import subprocess
     from .common import media_env
@@ -991,3 +1036,6 @@ def build(P, rid):
     from .subcheck import check_build
     check_build(P, rid)
     return m
+
+
+PersianReel = BrandReel  # the pre-language name, kept for anything that imported it

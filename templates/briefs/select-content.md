@@ -68,7 +68,7 @@ know, not against the rest of this video. These are decision support, not predic
 ```json
 {"video_summary": "...", "themes": [{"name": "...", "sentences": [[12, 40], [210, 230]]}],
  "opportunities": [{"what": "...", "kind": "contradiction", "sentences": [[160, 168], [179, 180]], "best_line": 167}],
- "candidates": [{"id": "c01", "title": "<Persian working title>", "topic": "<kebab-case theme>",
+ "candidates": [{"id": "c01", "title": "<working title in the project language>", "topic": "<kebab-case theme>",
    "structure": "common-belief>contradiction>new-perspective", "tone": "provocative", "audience": "...",
    "segments": [{"sentences": [167, 168], "role": "hook", "why": "his verdict, the strongest line"},
                 {"sentences": [160, 166], "role": "context"}, {"sentences": [169, 173], "role": "insight", "drop": [171]},

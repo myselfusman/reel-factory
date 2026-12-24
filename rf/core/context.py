@@ -54,11 +54,21 @@ def _evidence(P, cand):
     return L
 
 
+def language_section(c=None):
+    """the project language and its writing rules: every package carries it, so no agent assumes Persian"""
+    from .. import lang as tx
+    c = c or tx.code()
+    return [f"## Language: {tx.name(c)} (`{c}`, {'right to left' if tx.is_rtl(c) else 'left to right'})",
+            f"Write every title, hook line, caption, on-screen text and cover in {tx.name(c)}. Rules for this language: "
+            f"`{ROOT}/templates/briefs/language.md` (section `{c}`).", ""]
+
+
 def package(P, role, rid=None, stage=None):
     from .pipeline import inputs_for
     L = [f"# Context package: {role}{' / ' + rid if rid else ''} ({stage})", "",
          f"Project `{P.slug}` ({P.dir}). Instructions: agents/{role}.md (your agent definition). CLI: `{RF}`.",
          "Everything you need is below or one command away; do not read other reels, old conversations or the whole repo.", ""]
+    L += language_section()
     pf = prefs()
     if pf:
         L += ["## Standing user preferences (approved as permanent)"] + [f"- [{p['scope']}] {p['text']}" for p in pf] + [""]

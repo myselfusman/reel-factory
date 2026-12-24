@@ -1,0 +1,7 @@
+# Transcript normalization for Urdu projects: an English term Whisper wrote in Urdu script -> the Latin spelling the
+# channel uses on screen. Each line: <Urdu-script pattern (regex)>\t<replacement>. Applied in order, on word
+# boundaries; the raw words stay in `raw`. Add a line only after you have seen Whisper write that spelling.
+ورڈ ?پریس	WordPress
+ایس ای او	SEO
+اے ?آئی	AI
+جی ?پی ?ٹی	GPT

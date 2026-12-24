@@ -180,9 +180,12 @@ def cmd_requests(a):
 
 
 def cmd_captest(a):
-    """mixed Persian-English caption typography check on given lines ("|" separates lines), or the built-in set"""
+    """caption typography check on given lines ("|" separates lines), or the built-in mixed set of the language"""
+    from . import lang as L
     from .subcheck import check_lines
-    lines = [x.split() for x in a.text.split("|")] if a.text else MIXED
+    if a.lang:
+        L.set_active(a.lang)
+    lines = [x.split() for x in a.text.split("|")] if a.text else {"fa": MIXED, "ur": MIXED_UR, "en": MIXED_EN}[L.code()]
     errs, res = check_lines(lines, a.png)
     print(f"captest: {len(res['caps'])} card(s), {sum(len(c['words']) for c in res['caps'])} words: {'FAIL' if errs else 'PASS'}")
     for e in errs:
@@ -196,6 +199,11 @@ def cmd_captest(a):
 MIXED = [["با", "AI", "به", "جایی", "که"], ["debugging", "troubleshooting", "داره", "اون", "انجام", "می‌ده"],
          ["با", "codebase", "که", "زدیم", "تو", "backend،", "frontend"], ["از", "Visual", "Studio", "Code", "و", "GPT", "4"],
          ["پای", "حرف", "هر", "developer", "برید"], ["مثلاً", "6", "ماه", "طول", "بکشه"], ["سیستم", "multi-tenant", "با", "OIDC", "و", "SSE"]]
+MIXED_UR = [["آپ", "کی", "website", "سست", "ہے؟"], ["ہم", "نے", "WordPress", "اور", "Next.js", "استعمال", "کیا"],
+            ["Google", "Search", "Console", "میں", "دیکھیں"], ["صرف", "3", "دن", "میں", "SEO", "بہتر", "ہوا۔"],
+            ["ہر", "client", "کو", "یہ", "چاہیے"]]
+MIXED_EN = [["Most", "clinics", "lose"], ["patients", "before", "they", "call."], ["Your", "website", "loads", "in", "6", "seconds"],
+            ["Next.js", "and", "WordPress"], ["that's", "the", "real", "problem"]]
 
 
 def cmd_repackage(a):
@@ -313,8 +321,18 @@ def cmd_status(a):
 
 def cmd_new(a):
     from .core.commands import new_cmd, next_cmd
-    P = new_cmd(a.source, a.slug, a.mode, a.note)
+    P = new_cmd(a.source, a.slug, a.mode, a.note, a.lang)
     next_cmd(P)
+
+
+def cmd_lang(a):
+    from .core.commands import set_language
+    set_language(P_(a), a.code)
+
+
+def cmd_ideas(a):
+    from . import ideas
+    ideas.main(a)
 
 
 def cmd_next(a):
@@ -497,7 +515,8 @@ def main(argv=None):
     p.add_argument("args", nargs="*")
     for f in ("beat", "source", "license", "author", "credit", "what"):
         p.add_argument("--" + f, default="")
-    p = sub("captest", cmd_captest, "mixed Persian-English caption typography check (rendered in Chrome)", project=False)
+    p = sub("captest", cmd_captest, "caption typography check in a language, mixed with English terms (rendered in Chrome)", project=False)
+    p.add_argument("--lang", choices=["en", "ur", "fa"], help="the language to check (default: config language)")
     p.add_argument("--text", help="lines separated by |, words by spaces (default: a built-in mixed set)")
     p.add_argument("--png", help="save a strip of highlight states")
     p = sub("requests", cmd_requests, "the user's open per-part revision requests from the dashboard")
@@ -522,7 +541,21 @@ def main(argv=None):
     p.add_argument("--slug")
     p.add_argument("--mode", choices=["autonomous", "supervised", "collaborative"])
     p.add_argument("--note", default="", help="the user's words (required for autonomous)")
+    p.add_argument("--lang", choices=["en", "ur", "fa"], help="the video's language: en (English), ur (Urdu, Urdu script), "
+                   "fa (Persian); default: config language")
     p.set_defaults(fn=cmd_new)
+    p = sub("lang", cmd_lang, "show or set a project's language (en | ur | fa); a change after transcription re-transcribes")
+    p.add_argument("code", nargs="?", choices=["en", "ur", "fa"])
+    p = sp.add_parser("ideas", help="no video: brainstorm reel ideas and scripts (new | context | check | render | list)")
+    p.add_argument("action", choices=["new", "context", "check", "render", "list"])
+    p.add_argument("slug", nargs="?")
+    p.add_argument("--topic", default="", help="what the reels are about, in the user's words")
+    p.add_argument("--lang", choices=["en", "ur", "fa"])
+    p.add_argument("--count", type=int, default=10, help="how many ideas to brainstorm (3-20)")
+    p.add_argument("--audience", default="", help="who the reels are for")
+    p.add_argument("--goal", default="", help="what the reels should achieve (leads, followers, teaching...)")
+    p.add_argument("--note", default="", help="anything else the user said")
+    p.set_defaults(fn=cmd_ideas)
     p = sub("next", cmd_next, "the next executable actions (delegations, tools, checkpoints), computed from the workspace")
     p.add_argument("--json", action="store_true")
     p.add_argument("--limit", type=int)

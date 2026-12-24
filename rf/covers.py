@@ -1,4 +1,5 @@
-"""Covers: 1080x1920, faceless, Estedad, RTL, one dominant visual concept per cover, many compositions (not one).
+"""Covers: 1080x1920, faceless, in the project language (Estedad RTL for Persian, Nastaliq RTL for Urdu, Inter LTR for
+English; rf/lang.py), one dominant visual concept per cover, many compositions (not one).
 plan.json "cover":
   {"template": "<one of TEMPLATES>", "title": "...", "kicker": "...", "accent": "#hex (optional)", "bg": "paper|ink|navy|accent",
    "visual": {...template specific...}}
@@ -25,7 +26,7 @@ import mimetypes
 import os
 import re
 
-from . import persian as fa
+from . import lang as L
 from .common import ROOT, brand
 
 TEMPLATES = ("poster", "metaphor", "question", "versus", "strike", "number", "diagram", "terminal", "photo", "type")
@@ -89,14 +90,14 @@ def icon(name, cls="ic"):
 
 def title_html(t):
     """plan title -> HTML; *word* is the accent word"""
-    t = fa.normalize_text(t)
+    t = L.normalize_text(t)
     parts = re.split(r"(\*[^*]+\*)", t)
     out = []
     for p in parts:
         if p.startswith("*") and p.endswith("*"):
-            out.append(f'<span class="em">{fa.bidi_html(p[1:-1])}</span>')
+            out.append(f'<span class="em">{L.bidi_html(p[1:-1])}</span>')
         else:
-            out.append(fa.bidi_html(p))
+            out.append(L.bidi_html(p))
     return "".join(out)
 
 
@@ -183,11 +184,16 @@ body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); c
 .type .box { top: 760px; height: 820px; align-items: flex-start; }
 """
 
+# Nastaliq needs taller lines than the 1.22 the title fit assumes
+UR_CSS = """
+#t { line-height: 1.9; } .versus .h, .strike .old, .diagram .nd { line-height: 1.9; }
+"""
+
 FIT = """
 window.fit = function (start, maxLines) {
   const t = document.getElementById("t"), box = document.querySelector(".box");
   let s = start;
-  const lines = () => Math.round(t.getBoundingClientRect().height / (s * 1.22));
+  const lines = () => Math.round(t.getBoundingClientRect().height / (parseFloat(getComputedStyle(t).lineHeight) || s * 1.22));
   t.style.fontSize = s + "px";
   while ((t.scrollHeight > box.clientHeight || lines() > maxLines || t.scrollWidth > box.clientWidth) && s > 60) { s -= 4; t.style.fontSize = s + "px"; }
   const r = t.getBoundingClientRect();
@@ -224,25 +230,25 @@ def build_html(cover, no="", foot="", handle="", fonts_css="", reel_dir="."):
     elif tpl == "metaphor":
         vis = f'<div class="clip"><div class="vis">{icon(v.get("icon", "compass"))}</div></div>'
     elif tpl == "question":
-        vis = '<div class="qm">؟</div>'
+        vis = f'<div class="qm">{"?" if L.code() == "en" else "؟"}</div>'
     elif tpl == "versus":
         ai = icon(v["a_icon"]) if v.get("a_icon") else ""
         bi = icon(v["b_icon"]) if v.get("b_icon") else ""
-        vis = (f'<div class="halves"><div class="h a">{ai}<div>{fa.bidi_html(fa.normalize_text(v.get("a", "")))}</div></div>'
-               f'<div class="mid"><b>{fa.bidi_html(fa.normalize_text(v.get("vs", "یا")))}</b></div>'
-               f'<div class="h b">{bi}<div>{fa.bidi_html(fa.normalize_text(v.get("b", "")))}</div></div></div>')
+        vis = (f'<div class="halves"><div class="h a">{ai}<div>{L.bidi_html(L.normalize_text(v.get("a", "")))}</div></div>'
+               f'<div class="mid"><b>{L.bidi_html(L.normalize_text(v.get("vs", L.vs_word())))}</b></div>'
+               f'<div class="h b">{bi}<div>{L.bidi_html(L.normalize_text(v.get("b", "")))}</div></div></div>')
     elif tpl == "strike":
-        vis = f'<div class="old"><s>{fa.bidi_html(fa.normalize_text(v.get("strike", "")))}</s></div>'
+        vis = f'<div class="old"><s>{L.bidi_html(L.normalize_text(v.get("strike", "")))}</s></div>'
     elif tpl == "number":
-        vis = (f'<div class="num">{fa.bidi_html(fa.normalize_text(str(v.get("number", ""))))}</div>'
-               + (f'<div class="lbl">{fa.bidi_html(fa.normalize_text(v["label"]))}</div>' if v.get("label") else ""))
+        vis = (f'<div class="num">{L.bidi_html(L.normalize_text(str(v.get("number", ""))))}</div>'
+               + (f'<div class="lbl">{L.bidi_html(L.normalize_text(v["label"]))}</div>' if v.get("label") else ""))
     elif tpl == "diagram":
         nodes = v.get("nodes", [])[:4]
         parts = []
         for k, n in enumerate(nodes):
             if k:
                 parts.append('<div class="ar"></div>')
-            parts.append(f'<div class="nd{" last" if k == len(nodes) - 1 else ""}">{fa.bidi_html(fa.normalize_text(n))}</div>')
+            parts.append(f'<div class="nd{" last" if k == len(nodes) - 1 else ""}">{L.bidi_html(L.normalize_text(n))}</div>')
         vis = f'<div class="dg">{"".join(parts)}</div>'
     elif tpl == "terminal":
         lines = "\n".join(re.sub(r"\*([^*]+)\*", r"<b>\1</b>", html.escape(x, quote=False)) for x in v.get("lines", []))
@@ -256,22 +262,22 @@ def build_html(cover, no="", foot="", handle="", fonts_css="", reel_dir="."):
             raise SystemExit("cover.visual.image needs source and license")
         vis = f'<div class="ph"><img src="{img_data(p)}"></div><div class="cr">{html.escape(v.get("credit", ""))}</div>'
     elif tpl == "type":
-        vis = f'<div class="big">{fa.bidi_html(fa.normalize_text(v.get("word", "")))}</div>'
+        vis = f'<div class="big">{L.bidi_html(L.normalize_text(v.get("word", "")))}</div>'
     hair2 = "rgba(226,120,75,.12)" if bg.startswith("#F") else "rgba(255,255,255,.06)"
     hair3 = "rgba(243,240,234,.10)" if bg.startswith("#0") or bg.startswith("#1") else "rgba(10,10,11,.07)"
-    kicker = fa.bidi_html(fa.normalize_text(cover.get("kicker", "")))
+    kicker = L.bidi_html(L.normalize_text(cover.get("kicker", "")))
     start, maxl = fit_args(tpl)
-    return f"""<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>
+    return f"""<!doctype html><html lang="{L.html_lang()}" dir="{L.dir_()}"><head><meta charset="utf-8"><style>
 {fonts_css}
 :root {{ --bg: {bg}; --ink: {ink}; --mute: {mute}; --hair: {hair}; --hair2: {hair2}; --hair3: {hair3}; --acc: {acc if cover.get('bg') != 'accent' else ink};
         --onacc: {on_color(acc)}; }}
-{CSS}
+{L.layout_css(CSS)}{UR_CSS if L.code() == 'ur' else ''}
 </style></head><body class="{tpl}">
 <div class="grain"></div>
-<div class="top"><i></i><span class="k">{kicker}</span><span class="no">{fa.persian_digits(no) if no else ''}</span></div>
+<div class="top"><i></i><span class="k">{kicker}</span><span class="no">{L.display_digits(no) if no else ''}</span></div>
 <div class="rule"></div>
 {vis}
 <div class="box"><h1 id="t">{t}</h1></div>
-<div class="foot"><span>{fa.bidi_html(fa.normalize_text(foot))}</span><span class="h">{html.escape(handle or B.get('handle', ''))}</span></div>
+<div class="foot"><span>{L.bidi_html(L.normalize_text(foot))}</span><span class="h">{html.escape(handle or B.get('handle', ''))}</span></div>
 <script>{FIT}</script>
 </body></html>""", (start, maxl)

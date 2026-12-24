@@ -6,6 +6,29 @@ All notable changes to Reel Factory are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **English and Urdu projects** next to Persian: `rf new <video> --lang en|ur|fa`, `rf lang <slug> [code]`. One
+  language module (`rf/lang.py`) now drives transcription (Whisper language, prompt, term fixes), text normalisation,
+  karaoke subtitles, SRT, covers, the dashboard and QA. Per-language config in `config/lang/<code>.json`, per-language
+  caption tuning in `brand/brand.json` `languages`.
+- **Urdu**: right to left in Urdu script with the Noto Nastaliq Urdu font (OFL, bundled), Urdu letters and punctuation
+  (ی ک ۔ ، ؟), Latin or Urdu digits, English terms kept as left-to-right islands. Devanagari (Hindi) letters are
+  reported as errors in transcripts, plans and deliverables.
+- **English**: the RTL page mirrored to left to right (`lang.mirror_css`), left-to-right diagrams and caption order
+  checks, shorter caption cards (1-3 words, 64 px), optional `captions.case: upper`.
+- **Brainstorm mode with no video**: `rf ideas new|context|check|render|list`, the `idea-set` schema and
+  `templates/briefs/brainstorm.md`. The content strategist writes ranked ideas with full scripts (hooks, timed
+  beats, on-screen text, shot list, titles, cover, caption) and lists every fact to verify before filming.
+- **Language rules for the agents** (`templates/briefs/language.md`) and retention craft in the visual brief: hook in
+  the first 1-2 seconds, a visual change every 3-6 seconds, one emphasised word a sentence.
+
+### Changed
+
+- Every context package names the project language; agent definitions and briefs no longer assume Persian.
+- `config/defaults.json` is language-neutral; the default language is English. Persian projects keep their old
+  behaviour through `config/lang/fa.json`.
+
 ## [3.0.0] - 2026-12-14
 
 The first public release: a runtime-agnostic, multi-agent studio built on the existing reel engine.

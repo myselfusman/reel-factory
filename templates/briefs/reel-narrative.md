@@ -24,7 +24,7 @@ question the reel has earned, never a range that stopped.
    `editorial.meaning_check` (what each join keeps, why his position is unchanged). Never join halves of different
    sentences into a claim he did not make; never drop a qualifier. Pauses over 0.8 s are trimmed automatically.
 2. `captions_fixes` respell Whisper's mistakes to what was SAID (`"<i>": "text"`, `"<a>-<b>": "text"` to merge or
-   re-split a run of tokens: the word timing is re-aligned, `""` hides a filler); Persian spelling (ی ک, ZWNJ:
+   re-split a run of tokens: the word timing is re-aligned, `""` hides a filler); spelling in the project language (templates/briefs/language.md; Persian ی ک, ZWNJ:
    می‌خوام), Latin terms in Latin. Captions are word-level karaoke on each word's own time: nothing to plan for that.
 
 ## 3. The hook (`hooks`)

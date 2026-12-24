@@ -7,7 +7,7 @@ and the actual words agree), `title_in_video` (false unless the creative directo
 
 ## Packaging
 
-- `titles.options`: at least 8 Persian titles, each scored 0-10 on curiosity, relevance, emotion, memorability, clarity,
+- `titles.options`: at least 8 titles in the project language (`templates/briefs/language.md`), each scored 0-10 on curiosity, relevance, emotion, memorability, clarity,
   discussion, cover_readability, accuracy; `chosen` (+ `why` when it is not the top total). Short, conversational,
   curiosity-driven, truthful: «برنامه‌نویسی داره تموم میشه؟» not «آینده برنامه‌نویسی». Accuracy < 8 is refused.
   Never imply a conclusion he does not support.
@@ -15,12 +15,12 @@ and the actual words agree), `title_in_video` (false unless the creative directo
   visual concept that carries the idea or opens a curiosity gap), `title` (the chosen title or a tighter cover cut of
   it; `*word*` = accent), `kicker`, `visual` (template fields; icons in docs/CAPABILITIES.md). Vary the composition
   across the batch when the ideas differ.
-- `caption`: 2-4 short lines of natural Persian, as an engineer who makes content writes: a strong first line that is
+- `caption`: 2-4 short lines in natural, spoken project language, as an engineer who makes content writes: a strong first line that is
   not the title, one insight the video does not put on screen, a real question when it invites discussion. No
   marketing voice, few or no emojis, no generic "like and follow". `hashtags` 0-5, specific.
 
 
-- Covers are faceless by default, Estedad, RTL, readable at thumbnail size, inside Instagram's grid-crop safe area
+- Covers are faceless by default, in the brand font and reading direction of the project language, readable at thumbnail size, inside Instagram's grid-crop safe area
   (the cover renderer checks fit and crop). Never only plain text on an empty background: one visual concept
   (metaphor, diagram, icon, editorial composition) carries the idea, minimalist and premium.
 - No manufactured controversy, no claim the reel does not support. A title change does not re-render the video.
